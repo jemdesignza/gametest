@@ -9,7 +9,7 @@ const R=(a,b)=>a+Math.random()*(b-a);
 
 const AGENCY={en:'The Proof Crew',af:'Die Bewysbende'};
 function defaultProfile(){ return {agency:AGENCY[LANG], sibs:[{rel:'Sister',name:'Riley',look:1,role:'observer'},{rel:'Brother',name:'Alex',look:1,role:'tinkerer'}]}; }
-function defaultSave(){ return {profile:null,found:[],journal:{},cases:{},revealed:[],playtest:false}; }
+function defaultSave(){ return {profile:null,found:[],journal:{},cases:{},revealed:[],paused:{},playtest:false}; }
 function loadSave(){ try{ return Object.assign(defaultSave(),JSON.parse(localStorage.getItem(SAVE_KEY))||{}); }catch(e){ return defaultSave(); } }
 let SAVE=loadSave();
 function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE)); }catch(e){} }
@@ -136,7 +136,8 @@ function renderMap(){
     if(st.kind==='locked') fog+=`<div class="fog" style="left:${fx}px;top:${fy}px;width:300px;height:220px"></div>`;
     else if(l.unlockAfter&&!SAVE.revealed.includes(l.id)){ fog+=`<div class="fog lift" style="left:${fx}px;top:${fy}px;width:300px;height:220px"></div>`; fresh.push(l.id); }
     const icon=st.kind==='locked'?ICON.lock:st.kind==='solved'?ICON.check:st.kind==='case'?ICON.mag:ICON.sparkle;
-    const badge=st.kind==='case'?`<span class="new">${st.open.length>1?st.open.length+tr(' NEW CASES',' NUWE SAKE'):tr('NEW CASE','NUWE SAAK')}</span>`:'';
+    const busy=st.kind!=='locked'&&l.caseIds.some(id=>SAVE.paused[id]);
+    const badge=busy?`<span class="new busy">⏸ ${tr('BUSY','BESIG')}</span>`:st.kind==='case'?`<span class="new">${st.open.length>1?st.open.length+tr(' NEW CASES',' NUWE SAKE'):tr('NEW CASE','NUWE SAAK')}</span>`:'';
     locs+=`<div class="loc ${st.kind} ${fresh.includes(l.id)?'fresh':''}" data-id="${l.id}" style="left:${l.x}px;top:${l.y}px">${badge}<div class="pin">${icon}</div><div class="tag">${l.name}</div></div>`;
   });
   const gl=glints([[1150,720],[1220,600],[980,765],[1100,690],[1240,700],[880,785],[1190,770],[60,560],[130,700]]);
@@ -162,7 +163,7 @@ function bestStars(id){ const r=(SAVE.cases[id]||{}).best||{}; return Math.max(0
 function openPicker(l){
   modal(`<div class="panel-head" style="background:var(--yellow)">${l.name}: ${tr('CASES','SAKE')}<button class="close-x">✕</button></div><div class="content">
    ${l.caseIds.map(id=>{ const c=CASES[id], ok=caseUnlocked(id), r=SAVE.cases[id]||{};
-     return `<div class="case-pick ${ok?'':'locked'}" data-c="${id}">${itemImg(c.thumb)}<div style="flex:1"><h3>${c.title}</h3><div style="font-weight:600">${ok?c.teaser:tr('🔒 Locked','🔒 Gesluit')}</div>${r.cold?`<div style="color:#2f6fe0;font-weight:800">❄ ${tr('Cold case','Onopgeloste saak')}</div>`:''}</div><div class="mini-stars">${[1,2,3].map(n=>starSVG(bestStars(id)>=n)).join('')}</div></div>`;}).join('')}</div>`);
+     return `<div class="case-pick ${ok?'':'locked'}" data-c="${id}">${itemImg(c.thumb)}<div style="flex:1"><h3>${c.title}</h3><div style="font-weight:600">${ok?c.teaser:tr('🔒 Locked','🔒 Gesluit')}</div>${r.cold?`<div style="color:#2f6fe0;font-weight:800">❄ ${tr('Cold case','Onopgeloste saak')}</div>`:''}${busyTag(id)}</div><div class="mini-stars">${[1,2,3].map(n=>starSVG(bestStars(id)>=n)).join('')}</div></div>`;}).join('')}</div>`);
   $$('.case-pick').forEach(el=>el.onclick=()=>{ if(el.classList.contains('locked')) return sfx('dud'); openBrief(el.dataset.c); });
 }
 function kitKnown(id){ const it=ITEMS[id]; return it.rig==='circuit'?it.kind!=='object':!!it.known; }
@@ -176,7 +177,7 @@ function openKit(){
 function openCasebook(){
   modal(`<div class="panel-head" style="background:var(--teal);color:#fff;text-shadow:2px 2px 0 #121212">${tr('CASEBOOK','SAAKBOEK')}<button class="close-x">✕</button></div>
    <div class="content">${LOCATIONS.flatMap(l=>l.caseIds).map(id=>CASES[id]).map(c=>{ const r=SAVE.cases[c.id]||{};
-     return `<div class="cb-row">${itemImg(c.thumb).replace('<img','<img style="width:64px;height:64px"')}<div><h3>${c.title}</h3><div style="font-weight:600;font-size:14px">${c.teaser}</div>${r.cold?`<div style="color:#2f6fe0;font-weight:800">❄ ${tr('COLD CASE: try again!','ONOPGELOS: probeer weer!')}</div>`:''}</div>
+     return `<div class="cb-row">${itemImg(c.thumb).replace('<img','<img style="width:64px;height:64px"')}<div><h3>${c.title}</h3><div style="font-weight:600;font-size:14px">${c.teaser}</div>${r.cold?`<div style="color:#2f6fe0;font-weight:800">❄ ${tr('COLD CASE: try again!','ONOPGELOS: probeer weer!')}</div>`:''}${busyTag(c.id)}</div>
      <div class="diffs">${DIFFS.map(d=>`<div>${d.name}<div class="mini-stars">${[1,2,3].map(n=>starSVG((r.best||{})[d.id]>=n)).join('')}</div></div>`).join('')}</div></div>`;}).join('')}</div>`);
 }
 function openSettings(){
@@ -187,12 +188,19 @@ function openSettings(){
   $('#sEdit').onclick=()=>{ closeModal(); openCreate(); };
   $('#sTitle').onclick=()=>{ closeModal(); renderTitle(); show('title'); };
   $('#sPlay').onclick=()=>{ SAVE.playtest=!SAVE.playtest; persist(); closeModal(); renderMap(); };
-  $('#sReset').onclick=()=>{ if(confirm(tr('Delete all detectives, stars and kit items?','Vee alle speurders, sterre en labkis-items uit?'))){ SAVE=defaultSave(); persist(); closeModal(); renderTitle(); show('title'); } };
+  $('#sReset').onclick=()=>{ modal(`<div class="panel-head" style="background:var(--coral);color:#fff;text-shadow:2px 2px 0 #121212">${tr('RESET ALL PROGRESS?','VEE ALLE VORDERING UIT?')}<button class="close-x">✕</button></div>
+    <div class="content" style="font-size:20px;font-weight:700">${tr('Delete all detectives, stars and kit items?','Vee alle speurders, sterre en labkis-items uit?')}<div style="display:flex;gap:14px;justify-content:flex-end;margin-top:18px"><button class="btn small" id="rNo">${tr('No, keep everything','Nee, hou alles')}</button><button class="btn small coral" id="rYes">${tr('Yes, delete','Ja, vee uit')}</button></div></div>`);
+    $('#rNo').onclick=openSettings; $('#rYes').onclick=()=>{ SAVE=defaultSave(); persist(); closeModal(); renderTitle(); show('title'); }; };
 }
 
 /* =================== BRIEF =================== */
 let BRIEF={diff:0,lead:'observer'};
-function openBrief(caseId){
+function openBrief(caseId,fresh){
+  if(SAVE.paused[caseId]&&!fresh){ const c=CASES[caseId];
+    modal(`<div class="panel-head" style="background:var(--yellow)">${tr('CASE','SAAK')}: ${c.title.toUpperCase()}<button class="close-x">✕</button></div>
+     <div class="content" style="display:flex;gap:20px;align-items:center"><div style="width:110px;flex:none">${itemImg(c.thumb).replace('<img','<img width="110"')}</div><div style="flex:1;font-size:20px;font-weight:700">${tr('You’re already busy with this case. Your clues and test results are safe.','Jy is reeds besig met hierdie saak. Jou leidrade en toetsuitslae is veilig gestoor.')}
+     <div style="display:flex;gap:14px;justify-content:flex-end;margin-top:18px"><button class="btn small" id="bAgain">${tr('Start over','Begin oor')}</button><button class="btn orange" id="bGo">${tr('CARRY ON ▶','SPEEL VERDER ▶')}</button></div></div></div>`);
+    $('#bGo').onclick=()=>{ closeModal(); resumeCase(caseId); }; $('#bAgain').onclick=()=>openBrief(caseId,true); return; }
   const c=CASES[caseId], p=P(), r=SAVE.cases[caseId]||{};
   const draw=()=>{
     modal(`<div class="panel-head" style="background:var(--yellow)">${tr('CASE','SAAK')}: ${c.title.toUpperCase()}<button class="close-x">✕</button></div>
@@ -210,7 +218,21 @@ function openBrief(caseId){
 }
 
 /* =================== RUN + CLUES =================== */
-let RUN=null;
+let RUN=null, cardSeq=0;
+/* ---------- pause and carry on: an unfinished case is kept, so players can go to the map and try another one ---------- */
+function pauseCase(){ if(!RUN||SCREEN!=='case'||RUN.over||RUN.strikes>=3) return;
+  const {c,...rest}=RUN; SAVE.paused[c.id]=JSON.parse(JSON.stringify({...rest,found:[...RUN.found],budget:RUN.budget===Infinity?'inf':RUN.budget,busy:false,selected:null,grantMsg:null,lang:LANG})); persist(); }
+function leaveCase(){ if(!RUN||RUN.strikes>=3) return; if(RUN.busy) return void setTimeout(leaveCase,150);
+  pauseCase(); RUN=null; closeModal(); renderMap(); show('map'); toast(tr('🗺 Your case is saved. Carry on whenever you like!','🗺 Jou saak is gestoor. Speel verder wanneer jy wil!'),'find'); }
+function resumeCase(id){ const p=SAVE.paused[id], same=p.lang===LANG; RUN={...JSON.parse(JSON.stringify(p)),c:CASES[id],found:new Set(p.found),budget:p.budget==='inf'?Infinity:p.budget};
+  cardSeq=Math.max(cardSeq,0,...RUN.cards.map(cd=>cd.id));
+  if(!same){ RUN.said=''; RUN.clues.forEach(cl=>Object.assign(cl,clueWords(cl.id))); RUN.cards.forEach(fillCard); }
+  const t=RUN.tab||'inv'; enterCase(); setTab(t); }
+function clueWords(id){ if(id==='bonus'){ const n=sibByRole('observer').name, o=RUN.cl.obs; return {title:tr(`${n} noticed…`,`${n} het opgemerk…`),text:RUN.c.suspects[o.sid].look[o.look]}; }
+  const h=hotList().find(x=>x.id===id); if(h.type==='talk') return {title:RUN.c.people[h.person].name,text:witnessText(h.person)};
+  if(h.type==='look'){ const s=RUN.c.suspects[h.suspect]; return {title:h.title,text:s.look[RUN.cl.look[h.suspect]]||s.look.neutral}; } return {title:h.title,text:h.text}; }
+addEventListener('pagehide',pauseCase); document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseCase(); });
+const busyTag=id=>SAVE.paused[id]?`<div style="color:#c96b00;font-weight:800">⏸ ${tr('Busy with this case','Besig met hierdie saak')}</div>`:'';
 const OPEN_BY_DIFF=[1,2,2];
 function dealClues(c,diff,truth,suspects,lead){
   const innocents=shuffle(suspects.filter(s=>s!==truth));
@@ -224,7 +246,7 @@ function dealClues(c,diff,truth,suspects,lead){
   if(diff===2) look[truth]=Math.random()<.5?'guilty':'neutral';
   Object.keys(W).filter(w=>W[w].confident).forEach(w=>{ wit[w]={kind:'blame',sid:rnd(innocents.filter(s=>W[w].blame[s]))}; });
   let obs=null;
-  if(lead==='observer'){ if(openInn.length){ const s=rnd(openInn); obs={sid:s,text:c.suspects[s].look.clear}; } else obs={sid:truth,text:c.suspects[truth].look.guilty}; }
+  if(lead==='observer'){ if(openInn.length){ const s=rnd(openInn); obs={sid:s,look:'clear'}; } else obs={sid:truth,look:'guilty'}; }
   return {look,wit,obs,cleared,openInn};
 }
 function startCase(caseId,diff,lead){
@@ -237,7 +259,8 @@ function startCase(caseId,diff,lead){
     budget:diff===0?Infinity:OPEN_BY_DIFF[diff]+1+(diff===2?2:0), rigOK:false, rigTried:[],
     hints:0,freeHint:lead==='tinkerer'?1:0,strikes:0,cleared:{},proven:{},confirm:{},marks:{},
     trayTab:'kit',selected:null,newItems:[],lastUnclear:false,acc:{},said:'',entered:false,busy:false,newest:null};
-  if(RUN.cl.obs) RUN.clues.push({id:'bonus',title:tr(`${sibByRole('observer').name} noticed…`,`${sibByRole('observer').name} het opgemerk…`),text:RUN.cl.obs.text,kind:'bonus'});
+  if(RUN.cl.obs) RUN.clues.push({id:'bonus',kind:'bonus',...clueWords('bonus')});
+  delete SAVE.paused[caseId]; persist();
   if(c.grants){ const g=c.grants.items.filter(id=>!SAVE.found.includes(id)); if(g.length){ SAVE.found.push(...g); persist(); RUN.grantMsg=c.grants.text; } }
   playHook();
 }
@@ -267,7 +290,7 @@ function enterCase(){
      <div class="hearts" id="hearts"></div><button class="btn small" id="hintBtn" style="padding:6px 10px">${ICON.bulbHint}<span id="hintLbl">${tr('HINT','WENK')}</span></button>${cornerBtns()}</div>
    <div class="case-body"><div class="pane" id="paneInv"></div><div class="pane" id="paneLab"></div><div class="pane" id="paneAcc"></div></div>`;
   $$('#case .tab').forEach(t=>t.onclick=()=>setTab(t.dataset.t));
-  $('#toMap').onclick=()=>{ if(confirm(tr('Leave this case? Your progress on it will be lost.','Verlaat hierdie saak? Jou vordering daarmee sal verlore gaan.'))){ RUN=null; renderMap(); show('map'); } };
+  $('#toMap').onclick=leaveCase;
   $('#hintBtn').onclick=giveHint;
   renderHearts(); updateHintBtn(); renderInv(); renderLab(); setTab('inv'); show('case');
   if(RUN.grantMsg){ const gm=RUN.grantMsg; RUN.grantMsg=null; setTimeout(()=>{ sfx('sparkle'); toast('🎒 '+gm,'find'); },700); }
@@ -368,10 +391,10 @@ let RIG_ORDER=null;
 function shuffleStable(keys){ if(!RUN.rigOrder) RUN.rigOrder=shuffle(keys); return RUN.rigOrder; }
 function pickRig(k){
   if(RUN.rigTried.includes(k)) return;
-  const L=lab(), r=RIGS[k];
+  const L=lab(), r=RIGS[k], run=RUN;
   if(k===L.rig){
     RUN.rigOK=true; sfx('right'); const card=$(`.rigcard[data-rig="${k}"]`); if(card) card.classList.add('right');
-    setTimeout(()=>{ renderBench(); say(tr(`Yes! The <b>${r.name}</b> can show us ${L.need}. ${L.intro}`,`Ja! Die <b>${r.name.toLowerCase()}</b> kan ons wys ${L.need}. ${L.intro}`)); },550); return;
+    setTimeout(()=>{ if(RUN!==run) return; renderBench(); say(tr(`Yes! The <b>${r.name}</b> can show us ${L.need}. ${L.intro}`,`Ja! Die <b>${r.name.toLowerCase()}</b> kan ons wys ${L.need}. ${L.intro}`)); },550); return;
   }
   RUN.rigTried.push(k); sfx('dud'); shake();
   let cost='';
@@ -481,8 +504,17 @@ function rigFx(good,done){
 }
 
 /* ---------- LAB rules ---------- */
-let cardSeq=0;
-function addCard(cd){ cd.id=++cardSeq; RUN.cards.push(cd); RUN.newestCard=cd.id; }
+/* cardSeq numbers the test cards */
+function fillCard(cd){
+  const inf=cd.refs.map(info), W=words(cd.out?[{role:'output',icon:cd.out}]:[]), circ=lab().type==='circuit', f=inf[0], pl=inf.length>1||f.plural, N=listNames(inf);
+  if(cd.type==='works'){ cd.title=tr('✓ IT’S FINE','✓ DIS IN ORDE'); cd.text=tr(`We tested ${N}. ${W.good}, so ${pl?'they are':'it’s'} ${W.fine}.`,`Ons het ${N} getoets. ${W.good}. Dit beteken ${circ?(pl?'hulle werk':'dit werk'):(pl?'hulle is in orde':'dit is in orde')}.`); }
+  if(cd.type==='pending'){ cd.title=tr('? FAILED ONCE','? EEN KEER MISLUK'); cd.text=tr(`Only new thing: ${N}. ${W.bad}. Repeat to be sure!`,`Enigste nuwe ding: ${N}. ${W.bad}. Herhaal om seker te maak!`); }
+  if(cd.type==='proof'&&cd.twice){ cd.title=tr('★ PROOF (TESTED TWICE)','★ BEWYS (TWEE KEER GETOETS)'); cd.text=tr(`Only new thing: ${N}. ${W.bad}, twice. Everything else is fine. ${pl?'They’re':'It’s'} to blame!`,`Enigste nuwe ding: ${N}. ${W.bad}, twee keer. Alles anders is in orde. ${pl?'Hulle is':'Dit is'} die skuldige!`); }
+  else if(cd.type==='proof'){ cd.title=tr('★ PROOF','★ BEWYS'); cd.text=tr(`Only new thing: ${N}. ${W.bad}. Everything else is fine, so ${pl?'they’re':'it’s'} to blame!`,`Enigste nuwe ding: ${N}. ${W.bad}. Alles anders is in orde, so ${pl?'hulle':'dit'} is die skuldige!`); }
+  if(cd.type==='unclear'){ cd.title=tr('? UNCLEAR','? ONDUIDELIK'); cd.text=tr(`${W.bad}, but ${N} were ${bothAll(inf.length)} untested. Can’t tell which one caused it.`,`${W.bad}, maar ${N} was ${bothAll(inf.length)} ongetoets. Ons kan nie sê watter een dit veroorsaak het nie.`); }
+}
+const refsOf=arr=>arr.map(i=>({t:i.scene?'scene':'kit',id:i.id}));
+function addCard(cd){ const o=RUN.slots.map(info).find(i=>i&&i.role==='output'); cd.out=o?o.icon:null; fillCard(cd); cd.id=++cardSeq; RUN.cards.push(cd); RUN.newestCard=cd.id; }
 function listNames(arr){ const n=arr.map(i=>`${tr('the','die')} <b>${i.name}</b>`); return n.length<2?n.join(''):n.slice(0,-1).join(', ')+tr(' and ',' en ')+n[n.length-1]; }
 function bothAll(n){ return n===2?tr('both','albei'):tr('all','almal'); }
 function runTest(){
@@ -507,7 +539,7 @@ function judge(good,failers,unknowns,sceneOn,W){
   if(good){ const disc=[];
     unknowns.forEach(u=>{ if(u.scene) RUN.cleared[u.id]=true; else { SAVE.journal[u.id]=true; disc.push(u); } }); persist();
     if(sceneOn.length){ const pl=sceneOn.length>1||sceneOn[0].plural;
-      addCard({type:'works',parts:sceneOn.map(s=>s.id),title:tr('✓ IT’S FINE','✓ DIS IN ORDE'),text:tr(`We tested ${listNames(sceneOn)}. ${W.good}, so ${pl?'they are':'it’s'} ${W.fine}.`,`Ons het ${listNames(sceneOn)} getoets. ${W.good}. Dit beteken ${circOK?(pl?'hulle werk':'dit werk'):(pl?'hulle is in orde':'dit is in orde')}.`)});
+      addCard({type:'works',parts:sceneOn.map(s=>s.id),refs:refsOf(sceneOn)});
       say(tr(`${W.good}! So ${listNames(sceneOn)} ${pl?'are':'is'} <b>not</b> the problem. Cross ${pl?'them':'it'} off!`,`${W.good}! Dit beteken ${listNames(sceneOn)} is <b>nie</b> die probleem nie. Skakel ${pl?'hulle':'dit'} uit!`)); }
     else if(disc.length) say(tr(`${W.good}! So ${listNames(disc)} ${discWord(true)}. Good to know.`,`${W.good}! Dit beteken ${listNames(disc)} ${discWord(true)}. Goed om te weet.`));
     else say(tr(`${W.good}! Our kit set-up works. Now swap in <b>one</b> suspect at a time to compare.`,`${W.good}! Die opstelling uit ons labkis werk. Ruil nou <b>een</b> verdagte op ’n slag in om te vergelyk.`));
@@ -516,17 +548,17 @@ function judge(good,failers,unknowns,sceneOn,W){
   if(unknowns.length===1&&failers.length===1&&f.key===unknowns[0].key){
     if(f.scene){ const prev=RUN.cards.find(cd=>cd.type==='pending'&&cd.part===f.id);
       if(RUN.diff===2&&!(RUN.confirm[f.id]>=1)){ RUN.confirm[f.id]=1;
-        addCard({type:'pending',part:f.id,title:tr('? FAILED ONCE','? EEN KEER MISLUK'),text:tr(`Only new thing: ${listNames([f])}. ${W.bad}. Repeat to be sure!`,`Enigste nuwe ding: ${listNames([f])}. ${W.bad}. Herhaal om seker te maak!`)});
+        addCard({type:'pending',part:f.id,refs:refsOf([f])});
         say(tr(`${W.bad}! Everything else came from our kit… but results can be wobbly. Let’s run that <b>exact</b> test once more to be sure.`,`${W.bad}! Ons weet alles anders is in orde… maar uitslae kan wankelrig wees. Kom ons doen <b>presies</b> daardie toets nog een keer om seker te maak.`)); }
       else { RUN.proven[f.id]=true; if(RUN.diff===2) RUN.confirm[f.id]=2;
-        if(prev){ prev.type='proof'; prev.title=tr('★ PROOF (TESTED TWICE)','★ BEWYS (TWEE KEER GETOETS)'); prev.text=tr(`Only new thing: ${listNames([f])}. ${W.bad}, twice. Everything else is fine. ${f.plural?'They’re':'It’s'} to blame!`,`Enigste nuwe ding: ${listNames([f])}. ${W.bad}, twee keer. Alles anders is in orde. ${f.plural?'Hulle is':'Dit is'} die skuldige!`); RUN.newestCard=prev.id; }
-        else addCard({type:'proof',part:f.id,title:tr('★ PROOF','★ BEWYS'),text:tr(`Only new thing: ${listNames([f])}. ${W.bad}. Everything else is fine, so ${f.plural?'they’re':'it’s'} to blame!`,`Enigste nuwe ding: ${listNames([f])}. ${W.bad}. Alles anders is in orde, so ${f.plural?'hulle':'dit'} is die skuldige!`)});
+        if(prev){ prev.type='proof'; prev.twice=true; fillCard(prev); RUN.newestCard=prev.id; }
+        else addCard({type:'proof',part:f.id,refs:refsOf([f])});
         say(tr(`${W.bad}! And everything else in the test is stuff we <b>know</b> is fine. So it must be ${listNames([f])}. That’s PROOF!`,`${W.bad}! En ons <b>weet</b> alles anders in die toets is in orde. Dit moet dus ${listNames([f])} wees. Dis BEWYS!`)); setTimeout(()=>sfx('stamp'),300); } }
     else { SAVE.journal[f.id]=false; persist(); say(tr(`${W.bad}! Everything else is fine, so the <b>${f.name}</b> must be the reason.`,`${W.bad}! Alles anders is in orde, so die <b>${f.name}</b> moet die rede wees.`)); toast(tr(`${RIG_JOURNAL[lab().rig][1]} Discovery: the ${f.name} ${discWord(false)}!`,`${RIG_JOURNAL[lab().rig][1]} Ontdekking: die ${f.name} ${discWord(false)}!`),'find'); }
     RUN.lastUnclear=false;
   } else if(unknowns.length===0) say(tr(`${W.bad}. But we already knew ${listNames(failers)} would cause that. That test didn’t teach us anything new.`,`${W.bad}. Maar ons het reeds geweet ${listNames(failers)} sou dit veroorsaak. Daardie toets het ons niks nuuts geleer nie.`));
   else { RUN.lastUnclear=true; const sceneU=unknowns.filter(u=>u.scene);
-    if(sceneU.length) addCard({type:'unclear',parts:sceneU.map(s=>s.id),title:tr('? UNCLEAR','? ONDUIDELIK'),text:tr(`${W.bad}, but ${listNames(unknowns)} were ${bothAll(unknowns.length)} untested. Can’t tell which one caused it.`,`${W.bad}, maar ${listNames(unknowns)} was ${bothAll(unknowns.length)} ongetoets. Ons kan nie sê watter een dit veroorsaak het nie.`)});
+    if(sceneU.length) addCard({type:'unclear',parts:sceneU.map(s=>s.id),refs:refsOf(unknowns)});
     say(tr(`${W.bad}… but ${listNames(unknowns)} were ${bothAll(unknowns.length)} untested. Which one caused it? We can’t tell!`,`${W.bad}… maar ${listNames(unknowns)} was ${bothAll(unknowns.length)} ongetoets. Watter een het dit veroorsaak? Ons kan nie sê nie!`)); }
 }
 function offerExtraTest(){
@@ -592,7 +624,7 @@ function accuse(){
 }
 
 /* ---------- CLOSE ---------- */
-function recordResult(solved,stars){ const id=RUN.c.id, r=SAVE.cases[id]||(SAVE.cases[id]={best:{}}); r.best=r.best||{};
+function recordResult(solved,stars){ RUN.over=true; delete SAVE.paused[RUN.c.id]; const id=RUN.c.id, r=SAVE.cases[id]||(SAVE.cases[id]={best:{}}); r.best=r.best||{};
   if(solved){ const d=DIFFS[RUN.diff].id; r.best[d]=Math.max(r.best[d]||0,stars); r.solved=true; r.cold=false; } else r.cold=true; persist(); }
 function caseSolved(){ const wasCold=(SAVE.cases[RUN.c.id]||{}).cold; let stars=1+(RUN.strikes===0?1:0)+(RUN.hints===0?1:0); if(wasCold) stars=Math.min(stars,2);
   const first=!(SAVE.cases[RUN.c.id]||{}).solved; recordResult(true,stars); showClosed(true,stars,first); }

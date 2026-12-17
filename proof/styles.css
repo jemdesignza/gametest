@@ -427,3 +427,4 @@ h1,h2,h3{font-family:var(--head);letter-spacing:1px;font-weight:normal;margin:0}
 :lang(af) .map-head .logo{font-size:54px}
 .tile.new::before{left:auto;right:-6px}
 .evidence .ecard{width:300px}
+.loc .new.busy{background:var(--orange)}
