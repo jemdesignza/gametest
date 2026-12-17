@@ -274,7 +274,7 @@ const CASES={
 
 /* ============ THE MUDDY TAPS (filtering) ============ */
  water:{
-  id:'water', title:'The Muddy Taps', bg:'bg/dam.webp', thumb:'muddyJar', ambient:['gulls','leaves'],
+  id:'water', title:'The Muddy Taps', bg:'bg/dam.webp', thumb:'muddyJar', ambient:['leaves'],
   teaser:'Brown water is coming out of every tap in town. The dam’s filter should be stopping the mud.',
   lab:{type:'roles', rig:'filter', roles:['cloth','sand','gravel','pipe'], need:'which part of the filter is letting the mud through', noun:'TEST JARS', flaky:'Splash! A wave of river water slopped into the test jar. We can’t trust that result. Run it again!',
        prompt:'Build a mini filter, then RUN TEST', intro:'Let’s build a mini filter! Muddy river water gets poured in the top and comes out of the pipe.', kitHint:'clean cloth, clean sand, washed gravel and the new pipe',
@@ -435,7 +435,7 @@ const CASES={
 
 /* ============ THE SINKING RAFT (floating & sinking) ============ */
  raft:{
-  id:'raft', title:'The Sinking Raft', bg:'bg/beach.webp', thumb:'sBarrels', ambient:['gulls','sparkles'],
+  id:'raft', title:'The Sinking Raft', bg:'bg/beach.webp', thumb:'sBarrels', ambient:['sparkles'],
   teaser:'The new rescue raft sank on its very first launch, with the lifeguard on it.',
   lab:{type:'roles', rig:'float', roles:['deck','floats','ties','seat'], need:'what’s making the raft too heavy to float', noun:'TEST LAUNCHES',
        flaky:'A big wave swamped the test tub! We can’t trust that result. Run it again!',
@@ -598,7 +598,7 @@ const CASES={
 
 /* ============ THE SINKING DUCK ISLAND (floating & sinking, dam) ============ */
  ducks:{
-  id:'ducks', title:'The Sinking Duck Island', bg:'bg/dam.webp', thumb:'kitDuck', ambient:['gulls','leaves'],
+  id:'ducks', title:'The Sinking Duck Island', bg:'bg/dam.webp', thumb:'kitDuck', ambient:['leaves'],
   teaser:'Engineer Silva built a floating island for the dam’s ducks. Now it’s under water, and the ducks are furious.',
   lab:{type:'roles', rig:'float', roles:['deck','floats','ties','seat'], need:'what’s dragging the duck island under the water', noun:'TEST LAUNCHES',
        flaky:'A real duck landed on our test island! We can’t trust that result. Run it again!',
@@ -707,7 +707,7 @@ const CASES={
 
 /* ============ THE LOST TREASURE (magnetism, beach) ============ */
  treasure:{
-  id:'treasure', title:'The Lost Treasure', bg:'bg/beach.webp', thumb:'key', ambient:['gulls','sparkles'],
+  id:'treasure', title:'The Lost Treasure', bg:'bg/beach.webp', thumb:'key', ambient:['sparkles'],
   teaser:'Kai followed the old treasure map exactly, dug for three hours, and found one sock. Is his compass lying?',
   lab:{type:'roles', rig:'magnet', roles:['compass','object','stand'], need:'what pulled the compass needle away from north', noun:'TEST GOES',
        flaky:'Somebody walked past with a metal spade! We can’t trust that result. Run it again!',

@@ -15,14 +15,23 @@ let SAVE=loadSave();
 function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE)); }catch(e){} }
 
 function preload(){
-  const list=['bg/hq.webp','bg/map.webp','bg/bench.webp','items/burst.webp','items/bulbLit.webp','fx/cloud1.webp','fx/cloud2.webp','fx/cloud3.webp','fx/raincloud.webp','fx/gullUp.webp','fx/gullDown.webp','fx/balloon.webp','fx/leaf.webp'];
+  const list=['bg/hq.webp','bg/map.webp','bg/bench.webp','items/burst.webp','items/bulbLit.webp','fx/cloud1.webp','fx/cloud2.webp','fx/cloud3.webp','fx/raincloud.webp','fx/balloon.webp','fx/leaf.webp'];
   Object.values(CASES).forEach(c=>{ list.push(c.bg); if(c.lab.good){ list.push('items/'+c.lab.good.img+'.webp','items/'+c.lab.bad.img+'.webp'); } });
   for(let i=1;i<=LOOKS;i++) list.push(`chars/sister_${i}.webp`,`chars/brother_${i}.webp`,`chars/sister_${i}_face.webp`,`chars/brother_${i}_face.webp`);
   list.forEach(s=>{ const im=new Image(); im.src=A+s; });
 }
 
-function fit(){ const s=Math.min(innerWidth/1280,innerHeight/800); $('#stage').style.transform=`scale(${s}) translate(-50%,-50%)`; document.documentElement.style.setProperty('--scale',s); }
-addEventListener('resize',fit);
+const MIN_SCALE=.55; /* below this the words are too small to read, so the game is blocked (phones) */
+function fit(){ const s=Math.min(innerWidth/1280,innerHeight/800), typing=/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'');
+  if(!typing||s>=MIN_SCALE) tooSmall(s<MIN_SCALE); /* a tablet's keyboard also makes the window smaller: don't block then */
+  $('#stage').style.transform=`scale(${s}) translate(-50%,-50%)`; document.documentElement.style.setProperty('--scale',s); }
+function tooSmall(on){ const el=$('#toosmall'); el.classList.toggle('on',on); $('#stage').inert=on; if(!on){ el.innerHTML=''; return; }
+  const turn=innerHeight>innerWidth&&Math.min(innerHeight/1280,innerWidth/800)>=MIN_SCALE;
+  const en=turn?['Turn your screen sideways','Detectives need a wide view!']:['This screen is too small','Detectives need to see every clue! Please play on a tablet or computer.'];
+  const af=turn?['Draai jou skerm dwars','Speurders het ’n wye uitsig nodig!']:['Hierdie skerm is te klein','Speurders moet elke leidraad kan sien! Speel asseblief op ’n tablet of rekenaar.'];
+  const [a,b]=LANG==='af'?[af,en]:[en,af];
+  el.innerHTML=`<div class="ts-box"><div class="ts-ic">${ICON.mag}</div><div><h1>${a[0]}</h1><p>${a[1]}</p><p class="ts-2" lang="${LANG==='af'?'en':'af'}"><b>${b[0]}.</b> ${b[1]}</p></div></div>`; }
+addEventListener('resize',fit); document.addEventListener('focusout',()=>setTimeout(fit,400));
 function isFull(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
 function toggleFull(){ const el=document.documentElement; if(!isFull()) (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el); else (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); }
 function langBtns(){ return `<div class="langsw"><button data-lang="af" class="${LANG==='af'?'on':''}">Afrikaans</button><button data-lang="en" class="${LANG==='en'?'on':''}">English</button></div>`; }
@@ -58,7 +67,6 @@ function caseUnlocked(id){ const c=CASES[id]; return SAVE.playtest||!c.unlockAft
 function motes(n,w=1280,h=800){ let s=''; for(let i=0;i<n;i++) s+=`<div class="mote" style="left:${R(0,w)}px;top:${R(h*.35,h)}px;animation-duration:${R(6,12)}s;animation-delay:${-R(0,10)}s"></div>`; return s; }
 
 /* ---------- weather & ambience ---------- */
-function gullHTML(top,size,dur,delay,back){ return `<div class="wx gull" style="left:0;top:${top}px;width:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;${back?'animation-name:flyBack;':''}"><div class="bob" style="width:${size}px;height:${size}px;${back?'scale:-1 1;':''}">${fxImg('gullUp').replace('class=""','class="u"')}${fxImg('gullDown').replace('class=""','class="d"')}</div></div>`; }
 function leavesHTML(n,t0,t1){ let s=''; for(let i=0;i<n;i++) s+=`<div class="wx leafy" style="left:0;top:${R(t0,t1)}px;animation-duration:${R(9,15)}s;animation-delay:${-R(0,14)}s">${fxImg('leaf',`width:${R(26,40)}px;animation-duration:${R(1.1,2)}s`)}</div>`; return s; }
 function cloudHTML(id,top,w,dur,delay,extra=''){ return `<div class="wx wcloud" style="left:0;top:${top}px;animation-duration:${dur}s;animation-delay:${delay}s">${fxImg(id,`width:${w}px`)}${extra}</div>`; }
 function glints(pts){ return pts.map(([x,y],i)=>`<div class="glint" style="left:${x}px;top:${y}px;animation-delay:${(i*.37)%2.4}s">${GLINT}</div>`).join(''); }
@@ -66,9 +74,8 @@ let WEATHER=null;
 const WEATHERS={sunny:['☀','SUNNY','SONNIG'],breezy:['🍃','BREEZY','WINDERIG'],showers:['🌧','SHOWERS','REËNBUIE']};
 function weatherHTML(){
   WEATHER=rnd(Object.keys(WEATHERS)); let s='';
-  if(WEATHER==='sunny'){ s+=`<div class="sunburst"></div>`+cloudHTML('cloud1',30,230,120,-30)+cloudHTML('cloud3',190,150,95,-70)+cloudHTML('cloud2',420,260,140,-100)+`<div class="wx balloon" style="left:0;top:0;animation-delay:${-R(20,90)}s">${fxImg('balloon','width:90px')}</div>`+gullHTML(140,70,26,-5)+gullHTML(210,52,31,-18,true); }
-  if(WEATHER==='breezy'){ s+=cloudHTML('cloud2',40,280,48,-10)+cloudHTML('cloud1',250,220,40,-28)+cloudHTML('cloud3',500,170,44,-5)+cloudHTML('cloud2',640,240,52,-35)+leavesHTML(9,120,700);
-    for(let i=0;i<5;i++) s+=`<div class="wx swoosh" style="left:${R(80,1000)}px;top:${R(80,650)}px;animation-delay:${R(0,5)}s;animation-duration:${R(4,6)}s">${SWOOSH}</div>`; s+=gullHTML(110,64,16,-3); }
+  if(WEATHER==='sunny'){ s+=`<div class="sunburst"></div>`+cloudHTML('cloud1',30,230,120,-30)+cloudHTML('cloud3',190,150,95,-70)+cloudHTML('cloud2',420,260,140,-100)+`<div class="wx balloon" style="left:0;top:0;animation-delay:${-R(20,90)}s">${fxImg('balloon','width:90px')}</div>`; }
+  if(WEATHER==='breezy'){ s+=cloudHTML('cloud2',40,280,48,-10)+cloudHTML('cloud1',250,220,40,-28)+cloudHTML('cloud3',500,170,44,-5)+cloudHTML('cloud2',640,240,52,-35)+leavesHTML(9,120,700); }
   if(WEATHER==='showers'){ s+=`<div class="rainveil"></div>`; const rc=(t,w,d,dl)=>cloudHTML('raincloud',t,w,d,dl,`<div class="rainbox"></div>`);
     s+=rc(20,300,90,-20)+rc(260,260,110,-70)+cloudHTML('cloud1',480,220,100,-40)+rc(560,240,80,-10);
     for(let i=0;i<14;i++) s+=`<div class="splash" style="left:${R(40,1240)}px;top:${R(150,780)}px;animation-delay:${R(0,1.2)}s;animation-duration:${R(.9,1.5)}s"></div>`; }
@@ -78,7 +85,6 @@ function ambientHTML(c){
   let s=''; const a=c.ambient||[];
   if(a.includes('motes')) s+=motes(14,930,620);
   if(a.includes('leaves')) s+=leavesHTML(4,40,480);
-  if(a.includes('gulls')) s+=gullHTML(30,56,22,-4)+gullHTML(80,40,27,-15,true);
   if(a.includes('heat')) (c.heatSpots||[]).forEach(([x,y],i)=>{ s+=`<div class="heat" style="left:${x}px;top:${y}px;animation-delay:${i*.7}s">${HEATWAVE}</div>`; });
   if(a.includes('stars')) s+=glints([[470,30],[520,90],[575,40],[610,120],[640,60],[500,150],[600,170],[545,15]]);
   if(a.includes('sparkles')) s+=glints([[420,200],[520,180],[700,300],[840,260],[900,190],[600,330],[380,250],[760,340]]);
@@ -128,7 +134,6 @@ function locState(l){
   const unsolved=l.caseIds.filter(caseUnlocked).filter(id=>!(SAVE.cases[id]||{}).solved);
   return {kind:unsolved.length?'case':'solved',open:unsolved};
 }
-let gullTimer=null;
 function renderMap(){
   const p=P(); let locs='',fog='',fresh=[];
   LOCATIONS.forEach(l=>{
@@ -146,7 +151,6 @@ function renderMap(){
    <div class="map-head">${logoHTML()}${portraitHTML(sibFace(p.sibs[0]),sibBg(p.sibs[0]))}${portraitHTML(sibFace(p.sibs[1]),sibBg(p.sibs[1]))}<div class="agency-plate">${esc(p.agency)}</div><div class="wx-chip">${W[0]} ${tr(W[1],W[2])}</div></div>
    <div class="corner-tr"><div class="icon-btn" id="setBtn" title="${tr('Settings','Instellings')}">${ICON.gear}</div>${cornerBtns()}</div>
    <div class="map-bottom"><div class="big-tile" id="kitBtn">${ICON.kit}${tr('LAB KIT','LABKIS')}</div><div class="big-tile" id="cbBtn">${ICON.book}${tr('CASES','SAKE')}</div></div>`;
-  clearInterval(gullTimer); gullTimer=setInterval(()=>{ if(SCREEN==='map'&&WEATHER!=='showers'&&Math.random()<.4) sfx('gull'); },6000);
   if(WEATHER==='showers') setTimeout(()=>sfx('rain'),300);
   if(fresh.length){ SAVE.revealed.push(...fresh); persist(); setTimeout(()=>{ if(SCREEN!=='map') return; sfx('sparkle'); toast(tr('🗺 New parts of town have opened up!','🗺 Nuwe dele van die dorp is nou oop!'),'find'); },1300); }
   $$('#map .loc').forEach(el=>el.onclick=()=>{
@@ -183,8 +187,8 @@ function openCasebook(){
 function openSettings(){
   modal(`<div class="panel-head" style="background:var(--yellow)">${tr('SETTINGS','INSTELLINGS')}<button class="close-x">✕</button></div>
    <div class="content"><div class="label">${tr('Language','Taal')}</div>${langBtns()}<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:20px"><button class="btn small" id="sEdit">${tr('Change detectives','Verander speurders')}</button><button class="btn small" id="sTitle">${tr('Title screen','Beginskerm')}</button><button class="btn small coral" id="sReset">${tr('Reset all progress','Vee alle vordering uit')}</button></div>
-   <div class="label" style="margin-top:20px">${tr('Play-testing','Speeltoets')}</div><button class="btn small ${SAVE.playtest?'teal':''}" id="sPlay">${SAVE.playtest?tr('✓ All locations open','✓ Alle plekke is oop'):tr('Open every location','Maak elke plek oop')}</button>
-   <div style="font-size:14px;font-weight:700;margin-top:6px">${tr('Opens every part of town and every case straight away, for testing.','Maak elke deel van die dorp en elke saak dadelik oop, om te toets.')}</div></div>`);
+   <div ${window.JEM?'hidden':''}><div class="label" style="margin-top:20px">${tr('Play-testing','Speeltoets')}</div><button class="btn small ${SAVE.playtest?'teal':''}" id="sPlay">${SAVE.playtest?tr('✓ All locations open','✓ Alle plekke is oop'):tr('Open every location','Maak elke plek oop')}</button>
+   <div style="font-size:14px;font-weight:700;margin-top:6px">${tr('Opens every part of town and every case straight away, for testing.','Maak elke deel van die dorp en elke saak dadelik oop, om te toets.')}</div></div></div>`);
   $('#sEdit').onclick=()=>{ closeModal(); openCreate(); };
   $('#sTitle').onclick=()=>{ closeModal(); renderTitle(); show('title'); };
   $('#sPlay').onclick=()=>{ SAVE.playtest=!SAVE.playtest; persist(); closeModal(); renderMap(); };
@@ -232,6 +236,8 @@ function clueWords(id){ if(id==='bonus'){ const n=sibByRole('observer').name, o=
   const h=hotList().find(x=>x.id===id); if(h.type==='talk') return {title:RUN.c.people[h.person].name,text:witnessText(h.person)};
   if(h.type==='look'){ const s=RUN.c.suspects[h.suspect]; return {title:h.title,text:s.look[RUN.cl.look[h.suspect]]||s.look.neutral}; } return {title:h.title,text:h.text}; }
 addEventListener('pagehide',pauseCase); document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseCase(); });
+let autoT; function autoSave(){ if(RUN&&RUN.busy) autoT=setTimeout(autoSave,500); else pauseCase(); }
+['click','pointerup'].forEach(ev=>document.addEventListener(ev,()=>{ clearTimeout(autoT); autoT=setTimeout(autoSave,500); })); /* keep the saved copy up to date while playing */
 const busyTag=id=>SAVE.paused[id]?`<div style="color:#c96b00;font-weight:800">⏸ ${tr('Busy with this case','Besig met hierdie saak')}</div>`:'';
 const OPEN_BY_DIFF=[1,2,2];
 function dealClues(c,diff,truth,suspects,lead){

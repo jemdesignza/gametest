@@ -27,7 +27,6 @@ const ICON={
   lock:`<svg viewBox="0 0 40 40"><path d="M12 18v-5a8 8 0 0 1 16 0v5" fill="none" stroke="${INK}" stroke-width="5"/><rect x="8" y="18" width="24" height="18" rx="4" fill="#ffd23f" stroke="${INK}" stroke-width="4"/><circle cx="20" cy="27" r="3" fill="${INK}"/></svg>`,
 };
 const GLINT=`<svg viewBox="0 0 20 20"><path d="M10 0l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" fill="#fff"/></svg>`;
-const SWOOSH=`<svg width="260" height="70" viewBox="0 0 260 70"><path d="M5 50 Q80 10 150 34 T255 20" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M5 50 Q80 10 150 34 T255 20" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>`;
 const HEATWAVE=`<svg viewBox="0 0 30 90"><path d="M15 88 q-10 -10 0 -20 t0 -20 t0 -20 t0 -20" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 function heartSVG(full){ return `<svg viewBox="0 0 40 36"><path d="M20 34 L4 18 A9 9 0 0 1 20 6 A9 9 0 0 1 36 18Z" fill="${full?'#ff4f5e':'#56627a'}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>${full?'<path d="M9 14a5 5 0 0 1 5-4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>':''}</svg>`; }
 function starSVG(on){ return `<svg viewBox="0 0 40 40"><path d="M20 3l5.2 11 12 1.4-8.9 8.2 2.4 11.9L20 29.6 9.3 35.5l2.4-11.9L2.8 15.4l12-1.4z" fill="${on?'#ffd23f':'#56627a'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`; }
@@ -75,7 +74,6 @@ const SFX={
   flicker:()=>[0,1,2,3].forEach(i=>noise(.05,{vol:.18,freq:2500,delay:i*.09})),
   page:()=>noise(.2,{vol:.14,freq:2200,q:.6}),
   tick:()=>tone(1200,.03,{type:'square',vol:.04}),
-  gull:()=>[0,.22].forEach(d=>tone(1500,.18,{type:'sawtooth',vol:.035,slide:.6,delay:d})),
   rain:()=>noise(2.5,{vol:.05,freq:6000,q:.4}),
   right:()=>[659,880,1175].forEach((f,i)=>tone(f,.18,{type:'triangle',vol:.14,delay:i*.09})),
 };
