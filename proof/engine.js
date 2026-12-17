@@ -102,10 +102,10 @@ let DRAFT, POPKID=-1;
 function openCreate(){ DRAFT=JSON.parse(JSON.stringify(P())); POPKID=-1; renderCreate(); show('create'); }
 function renderCreate(){
   const card=(i,side)=>{ const s=DRAFT.sibs[i], who=s.rel==='Sister'?'sister':'brother';
-    return `<div class="sib-card panel ${side}" data-i="${i}"><div class="panel-head"><span>${esc(s.name||relName(s))}</span><span class="role-tag">${s.role==='observer'?tr('👁 OBSERVER','👁 WAARNEMER'):tr('🔧 TINKERER','🔧 KNUTSELAAR')}</span></div>
+    return `<div class="sib-card panel ${side}" data-i="${i}"><div class="panel-head"><span>${esc(s.name||relName(s))}</span><span class="role-tag">${s.role==='observer'?tr('👁 OBSERVER','👁 WAARNEMER'):tr('🔧 TINKERER','🔧 “TINKERER”')}</span></div>
      <div class="body"><div class="label">${tr(s.rel+'’s name',relName(s)+' se naam')}</div><input class="text-in nm" maxlength="12" value="${esc(s.name)}"><div class="label">${tr('Pick a look','Kies ’n voorkoms')}</div>
       <div class="looks">${[1,2,3,4].slice(0,LOOKS).map(n=>`<div class="look ${s.look===n?'sel':''}" data-look="${n}"><img src="${A}chars/${who}_${n}_face.webp" alt=""></div>`).join('')}</div>
-      <div class="role-desc">${s.role==='observer'?tr('👁 <b>Observer:</b> when leading a case, spots one extra clue straight away.','👁 <b>Waarnemer:</b> sien dadelik een ekstra leidraad raak wanneer hy of sy die saak lei.'):tr('🔧 <b>Tinkerer:</b> when leading a case, gets one free hint that doesn’t cost a star.','🔧 <b>Knutselaar:</b> kry een gratis wenk, sonder om ’n ster te verloor, wanneer hy of sy die saak lei.')}</div></div></div>`; };
+      <div class="role-desc">${s.role==='observer'?tr('👁 <b>Observer:</b> when leading a case, spots one extra clue straight away.','👁 <b>Waarnemer:</b> sien dadelik een ekstra leidraad raak wanneer hy of sy die saak lei.'):tr('🔧 <b>Tinkerer:</b> when leading a case, gets one free hint that doesn’t cost a star.','🔧 <b>“Tinkerer”:</b> kry een gratis wenk, sonder om ’n ster te verloor, wanneer hy of sy die saak lei.')}</div></div></div>`; };
   $('#create').innerHTML=`${img('bg/hq.webp','bgimg')}${motes(12)}<div class="vignette"></div><div class="corner-tr">${cornerBtns()}</div>
    <div class="top">${logoHTML()}<br><span class="sub">${tr('MEET YOUR DETECTIVES','ONTMOET JOU SPEURDERS')}</span></div>${card(0,'left')}${card(1,'right')}
    <button class="btn small swap" id="swapRoles">${tr('⇄ Swap jobs','⇄ Ruil take om')}</button>
@@ -175,7 +175,7 @@ function openKit(){
 }
 function openCasebook(){
   modal(`<div class="panel-head" style="background:var(--teal);color:#fff;text-shadow:2px 2px 0 #121212">${tr('CASEBOOK','SAAKBOEK')}<button class="close-x">✕</button></div>
-   <div class="content">${Object.values(CASES).map(c=>{ const r=SAVE.cases[c.id]||{};
+   <div class="content">${LOCATIONS.flatMap(l=>l.caseIds).map(id=>CASES[id]).map(c=>{ const r=SAVE.cases[c.id]||{};
      return `<div class="cb-row">${itemImg(c.thumb).replace('<img','<img style="width:64px;height:64px"')}<div><h3>${c.title}</h3><div style="font-weight:600;font-size:14px">${c.teaser}</div>${r.cold?`<div style="color:#2f6fe0;font-weight:800">❄ ${tr('COLD CASE: try again!','ONOPGELOS: probeer weer!')}</div>`:''}</div>
      <div class="diffs">${DIFFS.map(d=>`<div>${d.name}<div class="mini-stars">${[1,2,3].map(n=>starSVG((r.best||{})[d.id]>=n)).join('')}</div></div>`).join('')}</div></div>`;}).join('')}</div>`);
 }
@@ -200,7 +200,7 @@ function openBrief(caseId){
      <div class="label">${tr('How tough?','Hoe moeilik?')}</div>
      <div class="diff-row">${DIFFS.map((d,i)=>`<div class="choice ${BRIEF.diff===i?'sel':''}" data-d="${i}"><h3>${d.name}</h3><p>${d.desc}</p><div class="mini-stars" style="margin-top:6px">${[1,2,3].map(n=>starSVG(((r.best||{})[d.id]||0)>=n)).join('')}</div></div>`).join('')}</div>
      <div class="label">${tr('Who leads this case?','Wie lei hierdie saak?')}</div>
-     <div class="lead-row">${p.sibs.map(s=>`<div class="choice ${BRIEF.lead===s.role?'sel':''}" data-l="${s.role}"><div class="mini">${portraitHTML(sibFace(s),sibBg(s))}<div><h3>${esc(s.name)}</h3><p>${s.role==='observer'?tr('👁 Observer: spots one extra clue at the start.','👁 Waarnemer: sien aan die begin een ekstra leidraad raak.'):tr('🔧 Tinkerer: one free hint that doesn’t cost a star.','🔧 Knutselaar: een gratis wenk, sonder om ’n ster te verloor.')}</p></div></div></div>`).join('')}</div>
+     <div class="lead-row">${p.sibs.map(s=>`<div class="choice ${BRIEF.lead===s.role?'sel':''}" data-l="${s.role}"><div class="mini">${portraitHTML(sibFace(s),sibBg(s))}<div><h3>${esc(s.name)}</h3><p>${s.role==='observer'?tr('👁 Observer: spots one extra clue at the start.','👁 Waarnemer: sien aan die begin een ekstra leidraad raak.'):tr('🔧 Tinkerer: one free hint that doesn’t cost a star.','🔧 “Tinkerer”: een gratis wenk, sonder om ’n ster te verloor.')}</p></div></div></div>`).join('')}</div>
      <div style="text-align:right;margin-top:18px"><button class="btn orange" id="takeCase">${tr('TAKE THE CASE ▶','VAT DIE SAAK ▶')}</button></div></div>`);
     $$('[data-d]').forEach(el=>el.onclick=()=>{BRIEF.diff=+el.dataset.d; draw();});
     $$('[data-l]').forEach(el=>el.onclick=()=>{BRIEF.lead=el.dataset.l; draw();});
