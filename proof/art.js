@@ -31,7 +31,7 @@ const SWOOSH=`<svg width="260" height="70" viewBox="0 0 260 70"><path d="M5 50 Q
 const HEATWAVE=`<svg viewBox="0 0 30 90"><path d="M15 88 q-10 -10 0 -20 t0 -20 t0 -20 t0 -20" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 function heartSVG(full){ return `<svg viewBox="0 0 40 36"><path d="M20 34 L4 18 A9 9 0 0 1 20 6 A9 9 0 0 1 36 18Z" fill="${full?'#ff4f5e':'#56627a'}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>${full?'<path d="M9 14a5 5 0 0 1 5-4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>':''}</svg>`; }
 function starSVG(on){ return `<svg viewBox="0 0 40 40"><path d="M20 3l5.2 11 12 1.4-8.9 8.2 2.4 11.9L20 29.6 9.3 35.5l2.4-11.9L2.8 15.4l12-1.4z" fill="${on?'#ffd23f':'#56627a'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg>`; }
-function logoHTML(){ return `<span class="logo">Pr<span class="mag">${ICON.mag}</span>of!</span>`; }
+function logoHTML(){ return LANG==='af'?`<span class="logo">Bewys!<span class="mag">${ICON.mag}</span></span>`:`<span class="logo">Pr<span class="mag">${ICON.mag}</span>of!</span>`; }
 
 /* ---------------- SOUND (synthesised, no audio files) ---------------- */
 const SND={ctx:null,muted:(()=>{try{return localStorage.getItem('proof_mute')==='1'}catch(e){return false}})()};
