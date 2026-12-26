@@ -1,0 +1,10 @@
+{
+  "name": "JEM Play Test",
+  "short_name": "JEM Test",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#DDF4FF",
+  "theme_color": "#FF8000",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FF8000">
+<title>JEM Play Test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="JEM Test">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0B2D6B; --blue:#00AEEF; --orange:#FF8000; --yellow:#FFD200; --sky:#DDF4FF; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; margin:0; }
+  body { display:flex; flex-direction:column; height:100dvh; background:var(--sky); color:var(--navy); font:500 18px/1.35 Fredoka,system-ui,sans-serif; }
+  button { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation; }
+  button:focus-visible { outline:4px solid var(--navy); outline-offset:3px; }
+
+  header { flex:none; display:flex; align-items:center; gap:.7rem; min-height:56px; background:var(--orange);
+    padding:.3rem max(.8rem,env(safe-area-inset-right)) .3rem max(.8rem,env(safe-area-inset-left)); padding-top:max(.3rem,env(safe-area-inset-top)); }
+  h1 { flex:1; min-width:0; margin:0; font-size:1.3rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header button { flex:none; min-width:46px; height:46px; padding:0 1rem; border:0; border-radius:99px; background:#fff; font-weight:700; }
+  @media (max-height:500px) { header { min-height:40px; } header button { height:36px; } }
+
+  main { flex:1; overflow:auto; padding:1.2rem; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:1.2rem; max-width:1200px; margin:auto; }
+  .card { position:relative; display:flex; flex-direction:column; padding:0; overflow:hidden; text-align:left; background:#fff; border:3px solid #fff; border-radius:24px; box-shadow:0 8px 24px rgba(11,45,107,.14); }
+  .card:active { transform:scale(.97); }
+  .card:disabled { opacity:.65; cursor:default; transform:none; }
+  .pic { position:relative; overflow:hidden; width:100%; aspect-ratio:16/9; display:grid; place-items:center; background:var(--c,var(--blue)); color:#fff; font-size:4.5rem; font-weight:700; }
+  .pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .name { padding:.7rem 1rem .9rem; font-size:1.25rem; font-weight:700; overflow-wrap:anywhere; }
+  .name small { display:block; font-size:.9rem; font-weight:500; }
+  .tag { position:absolute; top:.6rem; right:.6rem; padding:.15rem .8rem; border-radius:99px; background:var(--yellow); font-weight:700; }
+  .msg { max-width:34rem; margin:12vh auto 0; padding:0 1rem; text-align:center; font-size:1.2rem; }
+  .msg button { margin:.4rem; padding:.7rem 1.5rem; border:0; border-radius:99px; background:var(--navy); color:#fff; font-weight:700; }
+  .note { max-width:1200px; margin:0 auto 1rem; }
+
+  #play { flex:1; min-height:0; display:flex; overflow:auto; }
+  #play iframe { flex:1; width:100%; border:0; background:#000; }
+</style>
+</head>
+<body>
+<header>
+  <button id="back" hidden>← Games</button>
+  <h1 id="title">JEM Play Test</h1>
+  <button id="refresh" aria-label="Look for new games">Refresh</button>
+  <button id="full" aria-label="Full screen">⛶</button>
+</header>
+<main id="home"><p class="note" id="note" hidden></p><div id="grid"></div>
+  <p class="msg" id="empty" hidden>No test games yet. Add a folder to games/ and tap Refresh.</p></main>
+<section id="play" hidden></section>
+
+<script>
+// Every folder in /games with an index.html shows up here by itself; there is no list to keep.
+// GitHub tells us what is in the repo (60 lookups an hour per internet connection, one per refresh).
+const REPO = 'jemdesignza/gametest'
+const API = `https://api.github.com/repos/${REPO}/git/trees/HEAD?recursive=1`
+
+const $ = id => document.getElementById(id)
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('gametest:' + k)) ?? d } catch { return d } }
+const save = (k, v) => { try { localStorage.setItem('gametest:' + k, JSON.stringify(v)) } catch {} }
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
+const urlOf = (g, file) => `games/${encodeURIComponent(g.slug)}/${file.split('/').map(encodeURIComponent).join('/')}`
+const nice = slug => slug.replace(/[-_]+/g, ' ').replace(/^./, c => c.toUpperCase())
+
+let games = [], run = 0, checked = 0
+
+/* ---------- which games are there ---------- */
+function toGames(tree) {
+  const found = {}
+  for (const { path, type, sha } of tree) {
+    const m = path.match(/^games\/([^/]+)(?:\/(.+))?$/)
+    if (!m || (type !== 'tree' && !m[2])) continue
+    const g = found[m[1]] ??= { slug: m[1], sha: '', files: {} }
+    if (!m[2]) g.sha = sha
+    else if (type === 'blob') g.files[m[2]] = sha
+  }
+  return Object.values(found)
+}
+
+async function refresh() {
+  $('refresh').disabled = true
+  checked = Date.now()
+  let note = ''
+  try {
+    const r = await fetch(API, { cache: 'no-cache' })
+    if (!r.ok) throw new Error(r.status)
+    games = toGames((await r.json()).tree)
+    save('games', games)
+  } catch (e) {
+    games = load('games', [])
+    note = /^(403|429)$/.test(e.message) ? 'Too many refreshes. Showing the last list; new games will appear within the hour.'
+      : 'Could not check for new games. Showing the last list.'
+  }
+  $('refresh').disabled = false
+  $('note').textContent = note
+  $('note').hidden = !note
+  draw()
+}
+
+/* ---------- home screen ---------- */
+function draw() {
+  const colours = ['#00AEEF', '#6FA52B', '#E06F00', '#7A5BD0', '#D6457E']
+  const list = games.map(g => {
+    const seen = load('seen:' + g.slug, null)
+    return { g, tag: !g.files['index.html'] ? '' : !seen ? 'New' : seen.sha !== g.sha ? 'Updated' : '' }
+  }).sort((a, b) => !!b.tag - !!a.tag || a.g.slug.localeCompare(b.g.slug))
+
+  $('grid').replaceChildren(...list.map(({ g, tag }) => {
+    const card = el('button', 'card'), pic = el('div', 'pic', nice(g.slug)[0]), name = el('div', 'name', g.title || nice(g.slug))
+    pic.style.setProperty('--c', colours[[...g.slug].reduce((n, c) => n + c.charCodeAt(0), 0) % colours.length])
+    const file = ['thumbnail', 'preview', 'preview1'].flatMap(n => ['jpg', 'png', 'webp'].map(x => `${n}.${x}`)).find(f => g.files[f])
+    if (file) {
+      const img = el('img'); img.alt = ''; img.src = urlOf(g, file) + '?v=' + g.files[file].slice(0, 8)
+      img.onerror = () => img.remove()
+      pic.append(img)
+    }
+    card.append(pic, name)
+    if (tag) card.append(el('span', 'tag', tag))
+    if (g.files['index.html']) {
+      card.onclick = () => { location.hash = encodeURIComponent(g.slug) }
+      if (!g.title) readTitle(g, name)
+    } else {
+      card.disabled = true
+      const deep = Object.keys(g.files).find(f => f.endsWith('/index.html'))
+      name.append(el('small', '', deep ? `index.html is one folder too deep (${deep})` : 'No index.html in this folder'))
+    }
+    return card
+  }))
+  $('empty').hidden = games.length > 0
+}
+
+// The proper name comes from the game's own <title>
+async function readTitle(g, name) {
+  try {
+    const r = await fetch(urlOf(g, 'index.html'))
+    if (!r.ok) return
+    const t = new DOMParser().parseFromString(await r.text(), 'text/html').title.trim()
+    if (t) { g.title = t; name.textContent = t; if (location.hash.slice(1) === encodeURIComponent(g.slug)) $('title').textContent = t }
+  } catch {}
+}
+
+/* ---------- playing ---------- */
+// Tablets hold on to old files for 10 minutes. So before a changed game opens, its changed files
+// are fetched again and compared with the repo (GitHub's own fingerprint for each file).
+async function isCurrent(g, file) {
+  const r = await fetch(urlOf(g, file), { cache: 'reload' })
+  if (!r.ok) return false
+  const body = new Uint8Array(await r.arrayBuffer()), head = new TextEncoder().encode(`blob ${body.length}\0`)
+  if (!window.crypto?.subtle) return true
+  const all = new Uint8Array(head.length + body.length); all.set(head); all.set(body, head.length)
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', all))
+  return [...hash].map(b => b.toString(16).padStart(2, '0')).join('') === g.files[file]
+}
+
+async function getLatest(g) {
+  const seen = load('seen:' + g.slug, null)
+  if (seen?.sha === g.sha) return true
+  const todo = Object.keys(g.files).filter(f => seen ? seen.files[f] !== g.files[f] : f === 'index.html')
+  let ok = true
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (ok && todo.length) if (!await isCurrent(g, todo.pop())) ok = false
+  }))
+  return ok
+}
+
+function message(text, ...buttons) {
+  const m = el('div', 'msg'); m.append(el('p', '', text))
+  for (const [label, fn] of buttons) { const b = el('button', '', label); b.onclick = fn; m.append(b) }
+  $('play').replaceChildren(m)
+}
+
+function start(g, latest) {
+  const f = el('iframe')
+  f.title = g.title || nice(g.slug)
+  f.allow = 'fullscreen; autoplay; gamepad'
+  f.src = `games/${encodeURIComponent(g.slug)}/`
+  f.onload = () => f.contentWindow?.focus()
+  $('play').replaceChildren(f)
+  if (latest) save('seen:' + g.slug, { sha: g.sha, files: g.files })
+}
+
+async function show() {
+  const me = ++run
+  const slug = decodeURIComponent(location.hash.slice(1)), g = games.find(x => x.slug === slug && x.files['index.html'])
+  $('home').hidden = $('refresh').hidden = !!g
+  $('play').hidden = $('back').hidden = !g
+  $('title').textContent = g ? g.title || nice(g.slug) : 'JEM Play Test'
+  $('play').replaceChildren()
+  if (!g) return draw()
+  message('Loading game…')
+  let ok = false
+  try { ok = await getLatest(g) } catch {}
+  if (me !== run) return
+  if (ok) start(g, true)
+  else message('The newest version isn\u2019t ready yet. It usually takes a minute or two after an upload.', ['Try again', () => refresh().then(show)], ['Play anyway', () => start(g, false)])
+}
+
+/* ---------- buttons ---------- */
+$('back').onclick = () => { location.hash = '' }
+$('refresh').onclick = refresh
+const root = document.documentElement
+if (root.requestFullscreen) $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen().catch(() => {})
+else $('full').hidden = true
+addEventListener('hashchange', show)
+// Tablet woken up on the home screen after a while: look for new games
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('home').hidden && Date.now() - checked > 300000) refresh()
+})
+refresh().then(show)
+</script>
+</body>
+</html>
