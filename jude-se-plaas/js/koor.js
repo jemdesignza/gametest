@@ -1,0 +1,141 @@
+/* Koor-Skure: luister na die klank en tik die dier wat dit maak.
+   Vlak 1: 2 diere · 2: 3 diere · 3: 4 diere · 4: 3 diere wat amper eenders klink · 5: onthou 3 klanke in 'n ry. */
+(function () {
+  const JP = window.JP;
+  const $ = (id) => document.getElementById(id);
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const POS = { 2: [470, 810], 3: [400, 640, 880], 4: [320, 533, 746, 960], 5: [290, 465, 640, 815, 990] };
+  const SIZE = { 2: 260, 3: 250, 4: 215, 5: 185 };
+  let ad = null, R = null, idleT = null, timers = [], lastIds = [];
+  const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+  const clearAll = () => { timers.forEach(clearTimeout); timers = []; clearTimeout(idleT); JP.hint.stop(); };
+  const jude = () => $('koJude');
+
+  function chooseRound() {
+    const K = JP.KOOR, lv = ad.level;
+    const fresh = (list) => { const f = list.filter((id) => lastIds.indexOf(id) < 0); return f.length >= 3 ? f : list; };
+    if (lv <= 3) {
+      const n = lv + 1, ids = shuffle(fresh(K.small)).slice(0, n);
+      return { ids, seq: false, questions: shuffle(ids).slice(0, Math.min(n, 3)) };
+    }
+    const set = shuffle(pick(K.bigSets.filter((s) => lv === 4 || s.length >= 2)));
+    if (lv === 4) {
+      const ids = set.slice(0, 3); while (ids.length < 3) ids.push(pick(K.small.filter((x) => ids.indexOf(x) < 0)));
+      return { ids: shuffle(ids), seq: false, questions: shuffle(ids) };
+    }
+    const ids = set.slice(0, 2); while (ids.length < 4) ids.push(pick(K.small.filter((x) => ids.indexOf(x) < 0)));
+    return { ids: shuffle(ids), seq: true, questions: [shuffle(ids).slice(0, 3)] };
+  }
+
+  function newRound() {
+    clearAll(); $('moment').innerHTML = '';
+    const c = chooseRound(); lastIds = c.ids;
+    R = { ids: c.ids, seq: c.seq, questions: c.questions, q: 0, got: 0, mist: 0, missQ: 0, found: {}, busy: false, done: false };
+    const st = $('koAnimals'); st.innerHTML = ''; st.classList.remove('leave', 'enter');
+    const n = c.ids.length, w = SIZE[n], h = w * 0.8;
+    R.els = {};
+    c.ids.forEach((id, i) => {
+      const b = document.createElement('button'); b.className = 'koA';
+      Object.assign(b.style, { width: w + 'px', height: h + 'px', left: (POS[n][i] - w / 2) + 'px', top: (500 - h * 0.9) + 'px' });
+      b.innerHTML = '<div class="inner"><img alt="" src="' + JP.A[id].src + '"></div><span class="badge"><svg viewBox="0 0 40 40"><path d="M20 2 l5 12 l13 1 l-10 9 l3 13 l-11 -7 l-11 7 l3 -13 l-10 -9 l13 -1 Z" fill="#f6c933" stroke="#d99a1a" stroke-width="1.5"/></svg></span>';
+      b.setAttribute('aria-label', JP.A[id][JP.state.lang]);
+      b.addEventListener('click', () => tapAnimal(id));
+      st.appendChild(b); R.els[id] = b;
+    });
+    paintChips();
+    armIdle();
+    if (!JP.hintSeen('koor')) later(() => { JP.markSeen('koor'); demo(); }, 900);
+    else later(playQ, 900);
+  }
+  const target = () => R.seq ? R.questions[0][R.got] : R.questions[R.q];
+  function paintChips() {
+    const ch = $('koChips');
+    ch.hidden = !R.seq; if (!R.seq) return;
+    ch.innerHTML = R.questions[0].map((id, i) => '<span class="chipq' + (i < R.got ? ' on' : '') + '">' + (i < R.got ? '<img alt="" src="' + JP.A[id].src + '">' : '<b>' + (i + 1) + '</b>') + '</span>').join('');
+  }
+  // speel die klank(e) van die huidige vraag
+  function playQ(showWho) {
+    if (!R || R.done) return;
+    clearTimeout(idleT);
+    const ids = R.seq ? R.questions[0].slice(R.got) : [target()];
+    const btn = $('koListen'); btn.classList.add('playing');
+    let t = 0;
+    ids.forEach((id) => {
+      later(() => { const len = JP.voice(id); if (showWho) glow(id, len); }, t);
+      t += (dur(id) + 0.45) * 1000;
+    });
+    later(() => btn.classList.remove('playing'), t);
+    armIdle(t + 9000);
+    return t;
+  }
+  const dur = (id) => Math.max(0.6, JP.voiceLen(id));
+  function glow(id, len) { const e = R.els[id]; if (!e) return; e.classList.add('glowing'); setTimeout(() => e.classList.remove('glowing'), Math.max(900, len * 1000)); }
+
+  function tapAnimal(id) {
+    JP.sfx.unlock(); JP.hint.stop(); clearTimeout(idleT);
+    if (!R || R.done || R.busy) return;
+    const e = R.els[id];
+    if (!R.seq && R.found[id]) { hop(e); JP.voice(id); armIdle(); return; }
+    if (id === target()) {
+      R.missQ = 0; R.busy = true;
+      hop(e); const len = JP.voice(id); JP.sfx.sparkle();
+      if (R.seq) { R.got++; paintChips(); } else { R.found[id] = true; e.classList.add('found'); R.q++; }
+      const finished = R.seq ? R.got >= R.questions[0].length : R.q >= R.questions.length;
+      later(() => { R.busy = false; if (finished) finish(); else if (!R.seq) playQ(); else armIdle(); }, Math.max(1100, len * 1000 + 500));
+      JP.judePose(jude(), 'hop', 600);
+    } else {
+      R.mist++; R.missQ++;
+      e.classList.remove('wig'); void e.offsetWidth; e.classList.add('wig');
+      JP.voice(id);   // die verkeerde dier sing sy eie klank – so leer hulle hom ook ken
+      JP.judePose(jude(), 'tiltq', 1000);
+      if (R.missQ >= 2) later(() => playQ(true), 1500); else armIdle();
+    }
+  }
+  function hop(e) { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); setTimeout(() => e.classList.remove('hop'), 950); }
+
+  function finish() {
+    R.done = true; clearTimeout(idleT); JP.hint.stop();
+    ad.record(R.mist);
+    JP.sfx.tada(); JP.judePose(jude(), 'jump', 2400);
+    let next = 4200;
+    if (Math.random() < 0.6) {
+      // die koor: al die diere sing saam, en Jude tjank saam
+      later(() => { R.ids.forEach((id, i) => later(() => { JP.voice(id); hop(R.els[id]); }, i * 260)); }, 500);
+      later(() => { JP.sfx.woof(); JP.judePose(jude(), 'bark', 1200); }, 500 + R.ids.length * 260 + 300);
+      later(notes, 500);
+    } else { later(JP.moment, 700); next = 4500; }
+    later(() => { $('koAnimals').classList.add('leave'); JP.sfx.whoosh(); }, next);
+    later(() => { newRound(); $('koAnimals').classList.add('enter'); }, next + 550);
+  }
+  function notes() {
+    const mo = $('moment');
+    for (let i = 0; i < 9; i++) { const n = document.createElement('div'); n.className = 'm-note'; n.style.left = (300 + Math.random() * 680) + 'px'; n.style.top = (300 + Math.random() * 120) + 'px'; n.style.animationDelay = (Math.random() * 1.2) + 's';
+      n.innerHTML = '<svg viewBox="0 0 30 40"><path d="M12 32 V6 l14 -4 v24" stroke="#fff4d6" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="8" cy="33" rx="7" ry="5.5" fill="#fff4d6"/><ellipse cx="22" cy="27" rx="7" ry="5.5" fill="#fff4d6"/></svg>'; mo.appendChild(n); setTimeout(() => n.remove(), 3400); }
+  }
+
+  // ---- wenke ----
+  const stageP = (el) => { const r = el.getBoundingClientRect(), s = $('stage').getBoundingClientRect(); return { x: (r.left - s.left + r.width / 2) / JP.scale, y: (r.top - s.top + r.height / 2) / JP.scale }; };
+  function demo() {
+    // vinger tik die luidspreker, die klank speel, die regte dier flikker en die vinger tik hom
+    JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
+    const lp = stageP($('koListen'));
+    const at = JP.hint.tap(lp, 900, () => { const t = playQ(); later(() => { const e = R.els[target()]; JP.hint.flash([e]); JP.hint.tap(stageP(e.querySelector('img')), 400); }, Math.min(t, 1800)); });
+    armIdle(at + 12000);
+  }
+  function hint() {
+    if (!R || R.done || R.busy) return;
+    JP.hint.stop(); JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
+    JP.hint.tap(stageP($('koListen')), 900, () => playQ(R.missQ >= 2));
+    armIdle(15000);
+  }
+  function armIdle(ms) { clearTimeout(idleT); idleT = setTimeout(hint, ms || 9000); }
+
+  $('koListen').addEventListener('click', () => { JP.sfx.unlock(); JP.hint.stop(); if (R && !R.done) playQ(R.missQ >= 2); });
+
+  JP.koor = {
+    start: () => { ad = JP.adapt('koor'); if (!jude().firstChild) jude().innerHTML = JP.judeSVG(''); newRound(); },
+    stop: () => { clearAll(); $('moment').innerHTML = ''; },
+    _R: () => R, _target: () => target()
+  };
+})();

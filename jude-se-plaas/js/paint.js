@@ -385,4 +385,198 @@
     finish(1090, 86);
   
   };
+  JP.paintModder = function (el) {
+    const K = prep(el);
+    const ctx = el.getContext('2d');
+    const W = 1280, H = 720, TAU = Math.PI * 2;
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    let seed = 777;
+    const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const R = (a, b) => a + (b - a) * rnd();
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const ell = (x, y, rx, ry, c, rot) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, Math.max(rx, 0.1), Math.max(ry, 0.1), rot || 0, 0, TAU); ctx.fill(); };
+    const circ = (x, y, r, c) => ell(x, y, r, r, c);
+    const line = (x1, y1, x2, y2, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+    const poly = (pts, fill) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+    const lin = (x1, y1, x2, y2, stops) => { const g = ctx.createLinearGradient(x1, y1, x2, y2); stops.forEach((s) => g.addColorStop(s[0], s[1])); return g; };
+    const rad = (x1, y1, r1, x2, y2, r2, stops) => { const g = ctx.createRadialGradient(x1, y1, r1, x2, y2, r2); stops.forEach((s) => g.addColorStop(s[0], s[1])); return g; };
+    ctx.lineCap = 'round';
+    const cloud = (cx, cy, w, h) => {
+      const puffs = [];
+      for (let i = 0; i < 40; i++) { const u = R(-1, 1), top = 1 - u * u; puffs.push([cx + u * w / 2, cy + R(-h * 0.55 * top, h * 0.22), R(h * 0.26, h * 0.52) * (0.5 + 0.5 * top)]); }
+      puffs.forEach((p) => ell(p[0], p[1] + p[2] * 0.4, p[2] * 1.05, p[2] * 0.75, 'rgba(160,186,214,0.28)'));
+      puffs.forEach((p) => { ctx.fillStyle = rad(p[0] - p[2] * 0.3, p[1] - p[2] * 0.4, 0, p[0], p[1], p[2], [[0, 'rgba(255,255,255,1)'], [0.65, 'rgba(248,251,255,0.92)'], [1, 'rgba(232,240,250,0)']]); ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, TAU); ctx.fill(); });
+    };
+    const foliage = (clusters, n, apples) => {
+      const pal = ['#1f4716', '#2a5c1d', '#386f24', '#4a872c', '#5f9e35', '#7bb743', '#98cc52', '#b6de6a'];
+      const dabs = [];
+      clusters.forEach((c) => { for (let i = 0; i < n; i++) { const a = R(0, TAU), d = Math.sqrt(rnd()) * c[2]; const x = c[0] + Math.cos(a) * d, y = c[1] + Math.sin(a) * d * 0.88; dabs.push([x, y, clamp(0.42 + 0.22 * ((x - c[0]) / c[2]) + 0.42 * ((c[1] - y) / c[2]) + R(-0.16, 0.16), 0, 0.999)]); } });
+      dabs.sort((a, b) => a[2] - b[2]);
+      dabs.forEach((d) => { const r = R(4, 10); ell(d[0], d[1], r, r * R(0.55, 0.85), pal[Math.floor(d[2] * pal.length)], R(0, 3)); });
+      for (let i = 0; i < apples; i++) { const d = dabs[Math.floor(R(dabs.length * 0.35, dabs.length))]; ell(d[0], d[1], 5.5, 5.5, rad(d[0] - 2, d[1] - 2, 0, d[0], d[1], 6, [[0, '#f0584a'], [1, '#a8231b']])); circ(d[0] - 1.8, d[1] - 2, 1.4, 'rgba(255,255,255,0.8)'); }
+    };
+    const grass = (n, top, skip) => {
+      for (let i = 0; i < n; i++) {
+        const y = top + Math.pow(rnd(), 0.75) * (H + 4 - top), x = R(-10, W + 10);
+        if (skip && skip(x, y)) continue;
+        const s = (y - top) / (H - top), len = 3 + s * 17 + R(0, 4), lit = rnd();
+        ctx.strokeStyle = lit > 0.85 ? pick(['#c6e67a', '#b5dc66']) : lit > 0.4 ? pick(['#7fbd3e', '#8cc84a', '#6fae35']) : pick(['#4f8f2a', '#3f7a22', '#5a9a2e']);
+        ctx.lineWidth = 0.6 + s * 1.7;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + R(-2, 2) * (1 + s * 2), y - len * 0.6, x + R(-5, 5) * (0.4 + s), y - len); ctx.stroke();
+      }
+    };
+    const flowers = (n, top, skip) => {
+      for (let i = 0; i < n; i++) {
+        const y = top + Math.pow(rnd(), 0.6) * (H - top), x = R(0, W);
+        if (skip && skip(x, y)) continue;
+        const s = 0.55 + ((y - top) / (H - top)) * 2.2, r = rnd();
+        if (r < 0.4) { for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; ell(x + Math.cos(a) * 2.6 * s, y + Math.sin(a) * 1.6 * s, 1.9 * s, 0.9 * s, '#ffffff', a); } circ(x, y, 1.3 * s, '#f6c22e'); }
+        else if (r < 0.7) { circ(x, y, 1.6 * s, '#f6c933'); circ(x - 0.4 * s, y - 0.5 * s, 0.6 * s, '#fff3b0'); }
+        else if (r < 0.85) { [[0, 0], [1.6, -1], [-1.4, -1.2]].forEach((o) => circ(x + o[0] * s, y + o[1] * s, 1.1 * s, '#8f74d6')); }
+        else { [[0, 0], [1.4, -1.2], [-1.2, -1]].forEach((o) => circ(x + o[0] * s, y + o[1] * s, 1 * s, '#5aa0e0')); }
+      }
+    };
+    const finish = (sunX, sunY) => {
+      ctx.fillStyle = rad(sunX, sunY, 0, sunX, sunY, 1150, [[0, 'rgba(255,236,170,0.2)'], [1, 'rgba(255,236,170,0)']]); ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = rad(640, 380, 320, 640, 380, 900, [[0, 'rgba(20,35,10,0)'], [1, 'rgba(20,35,10,0.28)']]); ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 12000; i++) { ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'; ctx.fillRect(R(0, W), R(0, H), 1, 1); }
+    };
+    const plankTex = (x, y, w, h, light, dark) => {
+      ctx.fillStyle = lin(0, y, 0, y + h, [[0, light], [1, dark]]); ctx.fillRect(x, y, w, h);
+      for (let k = 0; k < 5; k++) { ctx.strokeStyle = 'rgba(90,50,20,0.26)'; ctx.lineWidth = 1.2; ctx.beginPath(); const yy = y + 6 + k * (h - 12) / 4; for (let xx = x; xx <= x + w; xx += 8) { const v = yy + 2 * Math.sin(xx * 0.05 + k * 2 + y); if (xx === x) ctx.moveTo(xx, v); else ctx.lineTo(xx, v); } ctx.stroke(); }
+      ell(x + R(40, w - 40), y + h / 2, 7, 3.5, 'rgba(90,50,20,0.45)');
+      circ(x + 12, y + h / 2, 2.6, '#4a4a50'); circ(x + w - 12, y + h / 2, 2.6, '#4a4a50');
+      line(x, y + h, x + w, y + h, 'rgba(60,30,10,0.6)', 2);
+    };
+
+    ctx.fillStyle = lin(0, 0, 0, H, [[0, '#93ca50'], [1, '#5f9e30']]); ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { const x = R(0, W), y = R(0, H), rx = R(60, 200); ell(x, y, rx, rx * R(0.4, 0.8), rnd() < 0.55 ? 'rgba(226,244,140,0.16)' : 'rgba(25,60,15,0.12)', R(0, 3)); }
+    for (let i = 0; i < 20000; i++) {
+      const x = R(-5, W + 5), y = R(-5, H + 5), len = R(4, 10), a = -Math.PI / 2 + R(-0.6, 0.6), lit = rnd();
+      ctx.strokeStyle = lit > 0.86 ? pick(['#c6e67a', '#b5dc66']) : lit > 0.4 ? pick(['#7fbd3e', '#8cc84a', '#6fae35']) : pick(['#4f8f2a', '#3f7a22', '#5a9a2e']);
+      ctx.lineWidth = R(1, 1.8); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
+    }
+    for (let i = 0; i < 180; i++) { const x = R(0, W), y = R(0, H), s = R(1.1, 1.6); if (rnd() < 0.5) { for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; ell(x + Math.cos(a) * 2.8 * s, y + Math.sin(a) * 2.8 * s, 2 * s, 1 * s, '#ffffff', a); } circ(x, y, 1.5 * s, '#f6c22e'); } else { circ(x, y, 1.8 * s, pick(['#f6c933', '#8f74d6', '#5aa0e0'])); } }
+    for (let i = 0; i < 60; i++) { const x = R(0, W), y = R(0, H), r = R(2, 5); ell(x, y, r * 1.3, r, pick(['#9a958c', '#b5afa4', '#7d786f'])); ell(x - r * 0.3, y - r * 0.3, r * 0.5, r * 0.3, 'rgba(255,255,255,0.35)'); }
+    // pond
+    ell(1150, 470, 112, 66, '#5a7a3a'); ell(1150, 468, 104, 60, lin(0, 410, 0, 530, [[0, '#9fd3ea'], [1, '#4f8fb0']]));
+    ell(1120, 448, 40, 8, 'rgba(255,255,255,0.45)');
+    for (let i = 0; i < 40; i++) { const a = R(0, TAU); const x = 1150 + Math.cos(a) * R(100, 116), y = 470 + Math.sin(a) * R(58, 70); line(x, y, x + R(-3, 3), y - R(12, 26), pick(['#3f7a22', '#5a9a2e', '#6b8a2e']), 2); }
+    for (let i = 0; i < 6; i++) { const x = R(1080, 1220), y = R(440, 500); ell(x, y, 10, 6, '#4f9a3a'); }
+    foliage([[60, 80, 72], [10, 230, 60], [1236, 70, 74], [1270, 300, 50], [1220, 650, 70], [140, 20, 50]], 300, 6);
+    finish(1200, -40);
+  };
+  JP.paintKoor = function (el) {
+    const K = prep(el);
+    const ctx = el.getContext('2d');
+    const W = 1280, H = 720, TAU = Math.PI * 2;
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    let seed = 9191;
+    const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const R = (a, b) => a + (b - a) * rnd();
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const ell = (x, y, rx, ry, c, rot) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y, Math.max(rx, 0.1), Math.max(ry, 0.1), rot || 0, 0, TAU); ctx.fill(); };
+    const circ = (x, y, r, c) => ell(x, y, r, r, c);
+    const line = (x1, y1, x2, y2, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+    const poly = (pts, fill) => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+    const lin = (x1, y1, x2, y2, stops) => { const g = ctx.createLinearGradient(x1, y1, x2, y2); stops.forEach((s) => g.addColorStop(s[0], s[1])); return g; };
+    const rad = (x1, y1, r1, x2, y2, r2, stops) => { const g = ctx.createRadialGradient(x1, y1, r1, x2, y2, r2); stops.forEach((s) => g.addColorStop(s[0], s[1])); return g; };
+    ctx.lineCap = 'round';
+    const cloud = (cx, cy, w, h) => {
+      const puffs = [];
+      for (let i = 0; i < 40; i++) { const u = R(-1, 1), top = 1 - u * u; puffs.push([cx + u * w / 2, cy + R(-h * 0.55 * top, h * 0.22), R(h * 0.26, h * 0.52) * (0.5 + 0.5 * top)]); }
+      puffs.forEach((p) => ell(p[0], p[1] + p[2] * 0.4, p[2] * 1.05, p[2] * 0.75, 'rgba(160,186,214,0.28)'));
+      puffs.forEach((p) => { ctx.fillStyle = rad(p[0] - p[2] * 0.3, p[1] - p[2] * 0.4, 0, p[0], p[1], p[2], [[0, 'rgba(255,255,255,1)'], [0.65, 'rgba(248,251,255,0.92)'], [1, 'rgba(232,240,250,0)']]); ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, TAU); ctx.fill(); });
+    };
+    const foliage = (clusters, n, apples) => {
+      const pal = ['#1f4716', '#2a5c1d', '#386f24', '#4a872c', '#5f9e35', '#7bb743', '#98cc52', '#b6de6a'];
+      const dabs = [];
+      clusters.forEach((c) => { for (let i = 0; i < n; i++) { const a = R(0, TAU), d = Math.sqrt(rnd()) * c[2]; const x = c[0] + Math.cos(a) * d, y = c[1] + Math.sin(a) * d * 0.88; dabs.push([x, y, clamp(0.42 + 0.22 * ((x - c[0]) / c[2]) + 0.42 * ((c[1] - y) / c[2]) + R(-0.16, 0.16), 0, 0.999)]); } });
+      dabs.sort((a, b) => a[2] - b[2]);
+      dabs.forEach((d) => { const r = R(4, 10); ell(d[0], d[1], r, r * R(0.55, 0.85), pal[Math.floor(d[2] * pal.length)], R(0, 3)); });
+      for (let i = 0; i < apples; i++) { const d = dabs[Math.floor(R(dabs.length * 0.35, dabs.length))]; ell(d[0], d[1], 5.5, 5.5, rad(d[0] - 2, d[1] - 2, 0, d[0], d[1], 6, [[0, '#f0584a'], [1, '#a8231b']])); circ(d[0] - 1.8, d[1] - 2, 1.4, 'rgba(255,255,255,0.8)'); }
+    };
+    const grass = (n, top, skip) => {
+      for (let i = 0; i < n; i++) {
+        const y = top + Math.pow(rnd(), 0.75) * (H + 4 - top), x = R(-10, W + 10);
+        if (skip && skip(x, y)) continue;
+        const s = (y - top) / (H - top), len = 3 + s * 17 + R(0, 4), lit = rnd();
+        ctx.strokeStyle = lit > 0.85 ? pick(['#c6e67a', '#b5dc66']) : lit > 0.4 ? pick(['#7fbd3e', '#8cc84a', '#6fae35']) : pick(['#4f8f2a', '#3f7a22', '#5a9a2e']);
+        ctx.lineWidth = 0.6 + s * 1.7;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + R(-2, 2) * (1 + s * 2), y - len * 0.6, x + R(-5, 5) * (0.4 + s), y - len); ctx.stroke();
+      }
+    };
+    const flowers = (n, top, skip) => {
+      for (let i = 0; i < n; i++) {
+        const y = top + Math.pow(rnd(), 0.6) * (H - top), x = R(0, W);
+        if (skip && skip(x, y)) continue;
+        const s = 0.55 + ((y - top) / (H - top)) * 2.2, r = rnd();
+        if (r < 0.4) { for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; ell(x + Math.cos(a) * 2.6 * s, y + Math.sin(a) * 1.6 * s, 1.9 * s, 0.9 * s, '#ffffff', a); } circ(x, y, 1.3 * s, '#f6c22e'); }
+        else if (r < 0.7) { circ(x, y, 1.6 * s, '#f6c933'); circ(x - 0.4 * s, y - 0.5 * s, 0.6 * s, '#fff3b0'); }
+        else if (r < 0.85) { [[0, 0], [1.6, -1], [-1.4, -1.2]].forEach((o) => circ(x + o[0] * s, y + o[1] * s, 1.1 * s, '#8f74d6')); }
+        else { [[0, 0], [1.4, -1.2], [-1.2, -1]].forEach((o) => circ(x + o[0] * s, y + o[1] * s, 1 * s, '#5aa0e0')); }
+      }
+    };
+    const finish = (sunX, sunY) => {
+      ctx.fillStyle = rad(sunX, sunY, 0, sunX, sunY, 1150, [[0, 'rgba(255,236,170,0.2)'], [1, 'rgba(255,236,170,0)']]); ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = rad(640, 380, 320, 640, 380, 900, [[0, 'rgba(20,35,10,0)'], [1, 'rgba(20,35,10,0.28)']]); ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 12000; i++) { ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'; ctx.fillRect(R(0, W), R(0, H), 1, 1); }
+    };
+    const plankTex = (x, y, w, h, light, dark) => {
+      ctx.fillStyle = lin(0, y, 0, y + h, [[0, light], [1, dark]]); ctx.fillRect(x, y, w, h);
+      for (let k = 0; k < 5; k++) { ctx.strokeStyle = 'rgba(90,50,20,0.26)'; ctx.lineWidth = 1.2; ctx.beginPath(); const yy = y + 6 + k * (h - 12) / 4; for (let xx = x; xx <= x + w; xx += 8) { const v = yy + 2 * Math.sin(xx * 0.05 + k * 2 + y); if (xx === x) ctx.moveTo(xx, v); else ctx.lineTo(xx, v); } ctx.stroke(); }
+      ell(x + R(40, w - 40), y + h / 2, 7, 3.5, 'rgba(90,50,20,0.45)');
+      circ(x + 12, y + h / 2, 2.6, '#4a4a50'); circ(x + w - 12, y + h / 2, 2.6, '#4a4a50');
+      line(x, y + h, x + w, y + h, 'rgba(60,30,10,0.6)', 2);
+    };
+
+    // back wall planks
+    for (let x = 0; x < W; x += 44) {
+      const base = pick([['#b98552', '#7f4f2b'], ['#b07a48', '#764826'], ['#c08c58', '#84542e'], ['#a8723f', '#6e4222']]);
+      ctx.fillStyle = lin(0, 0, 0, 540, [[0, base[1]], [0.45, base[0]], [1, base[1]]]); ctx.fillRect(x, 0, 44, 540);
+      for (let k = 0; k < 4; k++) { ctx.strokeStyle = 'rgba(70,38,16,0.3)'; ctx.lineWidth = 1.2; ctx.beginPath(); const xx = x + 8 + k * 9; for (let y = 0; y <= 540; y += 10) { const v = xx + 1.6 * Math.sin(y * 0.04 + k * 2 + x); if (y === 0) ctx.moveTo(v, y); else ctx.lineTo(v, y); } ctx.stroke(); }
+      if (rnd() < 0.5) ell(x + R(12, 32), R(120, 460), 3.5, 6, 'rgba(70,38,16,0.45)');
+      line(x, 0, x, 540, 'rgba(40,20,8,0.65)', 2.4);
+      circ(x + 22, 90, 2.2, '#4a4a50'); circ(x + 22, 300, 2.2, '#4a4a50');
+    }
+    // windows with sky
+    const win = (x, y, w, h) => {
+      ctx.fillStyle = lin(0, y, 0, y + h, [[0, '#7fc0ec'], [0.7, '#cfeaf2'], [1, '#e8eed4']]); ctx.fillRect(x, y, w, h);
+      ctx.beginPath(); ctx.moveTo(x, y + h); for (let xx = x; xx <= x + w; xx += 6) ctx.lineTo(xx, y + h * 0.72 + 6 * Math.sin(xx * 0.05)); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fillStyle = '#8cbf55'; ctx.fill();
+      ell(x + w * 0.35, y + h * 0.3, w * 0.18, h * 0.07, 'rgba(255,255,255,0.9)');
+      ctx.strokeStyle = '#f5f0e6'; ctx.lineWidth = 8; ctx.strokeRect(x, y, w, h); line(x + w / 2, y, x + w / 2, y + h, '#f5f0e6', 6); line(x, y + h / 2, x + w, y + h / 2, '#f5f0e6', 6);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      poly([[x, y], [x + w, y], [x + w + 260, 720], [x + 40, 720]], lin(0, y, 0, 720, [[0, 'rgba(255,236,180,0.22)'], [1, 'rgba(255,236,180,0)']]));
+      ctx.restore();
+    };
+    win(120, 120, 170, 150); win(990, 120, 170, 150);
+    // beams
+    ctx.fillStyle = lin(0, 34, 0, 72, [[0, '#6b4223'], [1, '#3e2410']]); ctx.fillRect(0, 34, W, 38);
+    for (let x = 0; x < W; x += 320) { poly([[x + 10, 72], [x + 40, 72], [x + 150, 200], [x + 120, 200]], '#5a3519'); poly([[x + 310, 72], [x + 280, 72], [x + 170, 200], [x + 200, 200]], '#5a3519'); }
+    for (let i = 0; i < 260; i++) { const x = R(0, W); line(x, 70, x + R(-6, 6), 70 + R(6, 26), pick(['#e8c25f', '#d6a84a', '#f2d47e']), 1.4); }
+    // lantern
+    line(930, 72, 930, 108, '#3a3a40', 2); ctx.fillStyle = 'rgba(255,215,120,0.18)'; ctx.beginPath(); ctx.arc(930, 124, 60, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#3a3a40'; ctx.fillRect(918, 108, 24, 6); ctx.fillStyle = '#ffd77a'; ctx.fillRect(921, 114, 18, 22); ctx.fillStyle = '#3a3a40'; ctx.fillRect(918, 136, 24, 5);
+    // floor straw
+    ctx.fillStyle = lin(0, 520, 0, H, [[0, '#c99a48'], [1, '#a87a30']]); ctx.fillRect(0, 520, W, 200);
+    for (let i = 0; i < 9000; i++) { const x = R(-10, W + 10), y = R(522, H + 4), a = R(-0.5, 0.5) + (rnd() < 0.5 ? 0 : Math.PI), l = R(6, 18) * (0.6 + (y - 520) / 300); line(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.35, pick(['#f2d47e', '#e8c25f', '#d6a84a', '#b98a2e', '#fbe7a2']), R(0.8, 1.8)); }
+    ctx.fillStyle = lin(0, 516, 0, 536, [[0, 'rgba(40,20,8,0.45)'], [1, 'rgba(40,20,8,0)']]); ctx.fillRect(0, 516, W, 20);
+    // square hay bales stage
+    const bale = (x, y, w, h) => {
+      ell(x + w / 2, y + h + 4, w * 0.55, 8, 'rgba(40,20,8,0.4)');
+      ctx.fillStyle = lin(0, y, 0, y + h, [[0, '#f0cc6a'], [1, '#c4923a']]); ctx.fillRect(x, y, w, h);
+      for (let i = 0; i < w * 1.6; i++) { const xx = R(x, x + w), yy = R(y, y + h); line(xx, yy, xx + R(-8, 8), yy + R(-2, 2), pick(['#f8de8e', '#d9aa48', '#e8c25f', '#b98a2e']), 1.2); }
+      line(x + w * 0.28, y, x + w * 0.28, y + h, '#8a5a22', 3); line(x + w * 0.72, y, x + w * 0.72, y + h, '#8a5a22', 3);
+      ctx.fillStyle = 'rgba(255,240,190,0.25)'; ctx.fillRect(x, y, w, 6);
+    };
+    bale(150, 480, 250, 84); bale(400, 476, 250, 88); bale(650, 480, 250, 84); bale(900, 478, 250, 86);
+    // bucket & pitchfork
+    poly([[1186, 520], [1236, 520], [1228, 580], [1194, 580]], lin(1186, 0, 1236, 0, [[0, '#9aa0a8'], [1, '#6a7078']]));
+    ell(1211, 520, 25, 6, '#5a6068');
+    line(110, 260, 70, 580, '#8a5a32', 6); line(110, 260, 100, 222, '#9aa0a8', 3); line(110, 260, 112, 220, '#9aa0a8', 3); line(110, 260, 124, 224, '#9aa0a8', 3);
+    ctx.fillStyle = rad(640, 360, 200, 640, 360, 900, [[0, 'rgba(20,10,4,0)'], [1, 'rgba(20,10,4,0.45)']]); ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 12000; i++) { ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)'; ctx.fillRect(R(0, W), R(0, H), 1, 1); }
+  };
 })();

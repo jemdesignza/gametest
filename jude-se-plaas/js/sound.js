@@ -28,6 +28,9 @@
     splash: () => { noise(0.45, 900, 0.5); tone('sine', 200, 80, 0.3, 0.2); },
     whoosh: () => noise(0.4, 1500, 0.25),
     tada: () => { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.3, 0.16, i * 0.11)); },
+    hearts: () => { [660, 880].forEach((f, i) => tone('sine', f, f * 1.25, 0.25, 0.16, i * 0.16)); },
+    tap: () => tone('sine', 700, 500, 0.08, 0.12),
+    ctx: () => (muted ? null : ctx()),
     setMuted: (m) => { muted = m; }, isMuted: () => muted
   };
 })();

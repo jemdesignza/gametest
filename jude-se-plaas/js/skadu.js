@@ -7,24 +7,29 @@
 
   // uitleg (in verhoog-pixels, 1280×720)
   const LAYOUT = {
+    2: { slotX: [490, 790], slot: [270, 216], slotTop: 180, trayX: [520, 760], tray: [230, 184], trayTop: 466 },
     3: { slotX: [400, 640, 880], slot: [250, 200], slotTop: 190, trayX: [420, 640, 860], tray: [220, 176], trayTop: 470 },
     4: { slotX: [340, 540, 740, 940], slot: [212, 170], slotTop: 214, trayX: [350, 560, 770, 980], tray: [190, 152], trayTop: 484 }
   };
 
-  let round = null, sel = null, idleT = null, endT = [], misses = 0, easier = false, lastSet = null, lastMoment = -1;
+  let round = null, sel = null, idleT = null, endT = [], lastSet = null, ad = null;
+  const lvl = () => ad.level;
   const jude = () => $('skJude');
 
   // ---- kies diere vir 'n rondte ----
   function chooseAnimals() {
     const S = JP.SKADU;
-    if (JP.state.level === 'small' || easier) {
-      const cats = shuffle(Object.keys(S.small)).slice(0, 3);
+    /* vlak 1: 2 skaduwees wat baie verskil · 2–3: 3 wat baie verskil (3: gloei eers ná 2 foute)
+       4: 3 wat amper eenders lyk · 5: 4 skaduwees (3 eenders + 1), een gespieël, een skuins */
+    if (lvl() <= 3) {
+      const cats = shuffle(Object.keys(S.small)).slice(0, lvl() === 1 ? 2 : 3);
       const prev = round ? round.list.map((x) => x.id) : [];
       return cats.map((c) => { const fresh = S.small[c].filter((id) => prev.indexOf(id) < 0); return { id: pick(fresh.length ? fresh : S.small[c]), mirror: false, tilt: 0 }; });
     }
     const keys = Object.keys(S.sets).filter((k) => k !== lastSet && S.sets[k].length >= 3);
     const k = pick(keys); lastSet = k;
     const three = shuffle(S.sets[k]).slice(0, 3);
+    if (lvl() === 4) return three.map((id) => ({ id, mirror: false, tilt: 0 }));
     const otherKey = pick(Object.keys(S.sets).filter((x) => x !== k));
     const four = shuffle(three.concat([pick(S.sets[otherKey].filter((id) => three.indexOf(id) < 0))]));
     const mi = Math.floor(Math.random() * 4); let ti = Math.floor(Math.random() * 4); if (ti === mi) ti = (ti + 1) % 4;
@@ -33,8 +38,8 @@
 
   function newRound() {
     clearTimeout(idleT); hidePaw(); clearEnd();
-    $('done').hidden = true; $('moment').innerHTML = '';
-    $('slots').classList.remove('leave'); $('tray').classList.remove('leave');
+    $('moment').innerHTML = '';
+    ['slots', 'tray'].forEach((k) => $(k).classList.remove('leave', 'enter'));
     const list = chooseAnimals(), n = list.length, L = LAYOUT[n];
     round = { n, list, filled: 0, missesThis: 0, slots: [], pals: [] };
     sel = null;
@@ -67,7 +72,7 @@
       tray.appendChild(p);
     });
     armIdle();
-    if (!JP.state.demoSeen && JP.state.level === 'small') setTimeout(() => { if (round && !round.filled) demo(); }, 900);
+    if (!JP.hintSeen('skadu')) later(() => { if (round && !round.filled) demo(); }, 900);
   }
 
   // ---- sleep en tik ----
@@ -103,7 +108,7 @@
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
   }
-  const showGlow = () => JP.state.level === 'small' || easier || round.missesThis >= 2;
+  const showGlow = () => lvl() <= 2 || round.missesThis >= 2;
   const center = (pal) => ({ x: parseFloat(pal.el.style.left) + pal.w / 2, y: parseFloat(pal.el.style.top) + pal.h / 2 });
   function nearest(c, max) { let best = null, bd = max; round.slots.forEach((s) => { if (s.done) return; const d = Math.hypot(c.x - s.cx, c.y - s.cy); if (d < bd) { bd = d; best = s; } }); return best; }
   function select(pal) {
@@ -131,7 +136,7 @@
       JP.judePose(jude(), 'hop', 600);
       if (round.filled === round.n) finish(); else armIdle();
     } else {
-      misses++; round.missesThis++;
+      round.missesThis++;
       JP.sfx.boing(); JP.judePose(jude(), 'tiltq', 1000);
       pal.el.classList.remove('wig'); void pal.el.offsetWidth; pal.el.classList.add('wig');
       setTimeout(() => { pal.el.classList.remove('wig'); goHome(pal); }, 420);
@@ -147,57 +152,35 @@
     }
   }
 
-  // ---- wenk: Jude se pootjie wys ----
-  function hidePaw() { const p = $('paw'); p.classList.remove('go'); p.style.opacity = '0'; }
-  function pawMove(from, to) {
-    const p = $('paw'); p.classList.remove('go'); p.style.opacity = '0';
-    p.style.left = (from.x - 32) + 'px'; p.style.top = (from.y - 32) + 'px';
-    void p.offsetWidth; p.classList.add('go');
-    requestAnimationFrame(() => { p.style.left = (to.x - 32) + 'px'; p.style.top = (to.y - 32) + 'px'; });
-    setTimeout(() => { p.style.opacity = '0'; }, 1700);
-  }
+  // ---- wenk: Jude blaf, die dier en sy skaduwee flikker, en die vinger sleep dit soontoe ----
+  function hidePaw() { JP.hint.stop(); }
   function hint() {
     if (!round || round.filled === round.n) return;
     const pal = round.pals.find((p) => !p.done); if (!pal) return;
     const slot = round.slots.find((s) => s.id === pal.id);
+    JP.hint.stop();
     JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
-    pawMove(center(pal), { x: slot.cx, y: slot.cy });
-    slot.el.classList.add('hint'); setTimeout(() => slot.el.classList.remove('hint'), 2200);
-    armIdle(12000);
+    JP.hint.flash([pal.el, slot.el]);
+    JP.hint.drag(center(pal), { x: slot.cx, y: slot.cy }, JP.A[pal.id].src, pal.w, pal.h, 1900);
+    armIdle(14000);
   }
-  function demo() { JP.state.demoSeen = true; JP.save(); hint(); }
+  function demo() { JP.markSeen('skadu'); hint(); }
   function armIdle(ms) { clearTimeout(idleT); idleT = setTimeout(hint, ms || 9000); }
 
   // ---- klaar: snaakse oomblik, dan kom die volgende prent vanself ----
   function clearEnd() { endT.forEach(clearTimeout); endT = []; }
   function later(fn, ms) { endT.push(setTimeout(fn, ms)); }
   function finish() {
-    clearTimeout(idleT); clearEnd();
-    easier = JP.state.level === 'big' && round.missesThis >= 5;
+    clearTimeout(idleT); clearEnd(); JP.hint.stop();
+    ad.record(round.missesThis);
     later(() => { JP.sfx.tada(); JP.judePose(jude(), 'jump', 2200); }, 350);
-    later(playMoment, 900);
+    later(JP.moment, 900);
     later(() => { $('slots').classList.add('leave'); $('tray').classList.add('leave'); JP.sfx.whoosh(); }, 3700);
     later(() => { newRound(); $('slots').classList.add('enter'); $('tray').classList.add('enter'); }, 4250);
-    later(() => { $('slots').classList.remove('enter'); $('tray').classList.remove('enter'); }, 5100);
   }
-  const MOMENTS = [
-    (m) => { m.innerHTML = '<div class="m-pud"></div><img class="m-img m-pig" src="img/animals/pig.webp" alt="">'; for (let i = 0; i < 10; i++) { const d = document.createElement('div'); d.className = 'm-drop'; d.style.left = (630 + (Math.random() * 60 - 30)) + 'px'; d.style.top = '600px'; d.style.setProperty('--dx', (Math.random() * 300 - 150) + 'px'); d.style.setProperty('--dy', (-60 - Math.random() * 90) + 'px'); m.appendChild(d); } setTimeout(JP.sfx.splash, 1500); },
-    (m) => { m.innerHTML = '<img class="m-img m-sheep" src="img/animals/sheep.webp" alt="">'; JP.sfx.whoosh(); setTimeout(JP.sfx.boing, 2200); },
-    (m) => { m.innerHTML = '<img class="m-img m-hen" src="img/animals/hen.webp" alt="">'; for (let i = 0; i < 8; i++) { const f = document.createElement('div'); f.className = 'm-feather'; f.style.left = (560 + Math.random() * 160) + 'px'; f.style.top = (400 + Math.random() * 40) + 'px'; f.style.animationDelay = (Math.random() * 1.2) + 's'; f.style.background = pick(['#c9762e', '#a8521c', '#eea05a']); f.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px'); m.appendChild(f); } },
-    (m) => { m.innerHTML = '<div class="m-streak"></div><img class="m-img m-duck" src="img/animals/duck.webp" alt="">'; setTimeout(JP.sfx.whoosh, 1000); },
-    (m) => { const t = document.createElement('div'); t.className = 'm-img m-tractor'; t.innerHTML = '<img src="img/animals/tractor.webp" alt="">'; m.appendChild(t); for (let i = 0; i < 6; i++) { const h = document.createElement('div'); h.className = 'm-heart'; h.style.left = (300 + i * 110) + 'px'; h.style.top = '470px'; h.style.animationDelay = (0.3 + i * 0.35) + 's'; h.innerHTML = '<svg viewBox="-12 -12 24 24"><path d="M0 6 C-12 -4 -6 -14 0 -7 C6 -14 12 -4 0 6 Z" fill="#ff6f8a"/></svg>'; m.appendChild(h); } },
-    (m) => { m.innerHTML = '<div class="m-jude">' + JP.judeSVG('') + '</div>'; setTimeout(() => { const s = m.querySelector('.jude'); if (s) s.classList.add('roll'); JP.sfx.woof(); }, 200); }
-  ];
-  function playMoment() {
-    let i; do { i = Math.floor(Math.random() * MOMENTS.length); } while (i === lastMoment && MOMENTS.length > 1);
-    lastMoment = i; const m = $('moment'); m.innerHTML = ''; MOMENTS[i](m);
-  }
-
-  $('again').addEventListener('click', () => { JP.sfx.pick(); newRound(); });
-  $('toFarm').addEventListener('click', () => { JP.sfx.pick(); JP.show('hub'); });
 
   JP.skadu = {
-    start: () => { if (!jude().firstChild) jude().innerHTML = JP.judeSVG(''); newRound(); },
+    start: () => { ad = JP.adapt('skadu'); if (!jude().firstChild) jude().innerHTML = JP.judeSVG(''); newRound(); },
     stop: () => { clearTimeout(idleT); clearEnd(); hidePaw(); $('moment').innerHTML = ''; },
     newRound
   };
