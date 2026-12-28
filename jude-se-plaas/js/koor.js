@@ -97,7 +97,7 @@
       if (!groupDone) { later(() => { R.busy = false; armIdle(); }, 500); e.classList.remove('found'); return; }
       if (last) { later(() => { R.busy = false; finish(); }, wait); return; }
       // hierdie groep is klaar: hulle stap uit en 'n nuwe groep kom in
-      later(() => { $('koAnimals').classList.add('leave'); JP.sfx.whoosh(); }, wait);
+      later(() => { $('koAnimals').classList.add('leave'); }, wait);
       later(() => { R.g++; showGroup(false); }, wait + 520);
     } else {
       R.mist++; R.missQ++;
@@ -120,7 +120,7 @@
       later(() => { JP.sfx.woof(); JP.judePose(jude(), 'bark', 1200); }, 500 + R.ids.length * 260 + 300);
       later(notes, 500);
     } else { later(JP.moment, 700); next = 4500; }
-    later(() => { $('koAnimals').classList.add('leave'); JP.sfx.whoosh(); }, next);
+    later(() => { $('koAnimals').classList.add('leave'); }, next);
     later(() => { newRound(); $('koAnimals').classList.add('enter'); }, next + 550);
   }
   function notes() {

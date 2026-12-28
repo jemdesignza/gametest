@@ -52,32 +52,38 @@
     s.connect(f); f.connect(g); g.connect(out()); s.start(t);
   };
   // ---- regte opnames (CC0) in sounds/*.mp3, vooraf gelaai; die klein sintese-klankies is net 'n rugsteun ----
-  const LENS = {"cow": 1.31, "bull": 1.68, "calf": 0.99, "horse": 1.46, "foal": 1.17, "sheep": 0.99, "lamb": 0.59, "goat": 0.74, "kid": 0.58, "pig": 1.15, "piglet": 0.91, "hen": 1.92, "rooster": 1.92, "chick": 1.6, "duck": 2.0, "duckling": 0.59, "goose": 1.72, "dog": 0.73, "puppy": 0.87, "jackal": 2.0, "cat": 0.9, "kitten": 0.67, "frog": 2.06, "cricket": 1.18, "owl": 2.4, "bee": 1.6, "ui_pick": 0.17, "ui_pop": 0.19, "ui_tap": 0.06, "ui_boing": 0.38, "ui_sparkle": 0.53, "ui_splash": 0.69, "ui_whoosh": 0.97, "ui_tada": 1.32, "ui_hearts": 1.02};
+  const LENS = {"cow": [1.31, 1.56], "bull": [1.68, 1.93], "calf": [0.99, 1.21], "horse": [1.46, 1.6], "foal": [1.17, 1.29], "donkey": [2.29], "sheep": [0.99, 0.71, 0.85], "lamb": [0.59, 0.56], "goat": [0.79, 0.72], "kid": [0.6], "pig": [1.15, 1.36, 1.1], "piglet": [0.91, 0.95], "hen": [1.92, 1.19, 1.33], "rooster": [1.92, 1.58, 1.86], "chick": [1.6], "duck": [2.0, 1.38], "duckling": [0.59, 0.87], "goose": [2.53], "dog": [0.73, 0.95, 0.6], "puppy": [0.56, 1.22], "jackal": [2.0, 1.97], "cat": [0.9, 1.32, 2.07], "kitten": [0.67, 0.99], "frog": [2.06, 0.85, 1.01], "cricket": [1.18, 1.79], "owl": [2.4, 0.86], "bee": [1.6, 1.8], "ui_pick": [0.17], "ui_pop": [0.19], "ui_tap": [0.06], "ui_boing": [0.38], "ui_sparkle": [0.53], "ui_splash": [0.69], "ui_whoosh": [0.97], "ui_tada": [1.32], "ui_hearts": [1.02]};  // id → lengte van elke opname (id.mp3, id-2.mp3, id-3.mp3)
   const bufs = {};
   JP.SOUND_IDS = Object.keys(LENS);
   const loadAll = () => {
     const a = ctx(); if (!a) return;
-    JP.SOUND_IDS.forEach((id) => {
-      const emb = window.JP_SND && window.JP_SND[id];
+    JP.SOUND_IDS.forEach((id) => LENS[id].forEach((len, i) => {
+      const file = id + (i ? '-' + (i + 1) : '');
+      const emb = window.JP_SND && window.JP_SND[file];
       // ingeboude MP3 (voorskou-lêer): lees die base64 direk, want sommige voorskou-panele blokkeer fetch()
-      const get = emb ? Promise.resolve().then(() => { const bin = atob(emb.slice(emb.indexOf(',') + 1)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; })
-        : fetch('sounds/' + id + '.mp3').then((r) => r.arrayBuffer());
+      const get = emb ? Promise.resolve().then(() => { const bin = atob(emb.slice(emb.indexOf(',') + 1)), u = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k); return u.buffer; })
+        : fetch('sounds/' + file + '.mp3').then((r) => r.arrayBuffer());
       get.then((ab) => new Promise((res, rej) => { const pr = a.decodeAudioData(ab, res, rej); if (pr && pr.then) pr.then(res, rej); }))
-        .then((b) => { bufs[id] = b; }).catch(() => {});
-    });
+        .then((b) => { (bufs[id] = bufs[id] || [])[i] = b; }).catch(() => {});
+    }));
   };
+  const lastTake = {};
+  // speel 'n opname; as daar meer as een is, 'n ander een as verlede keer. Gee die lengte terug (of false).
   const play = (id, vol, rate) => {
-    if (muted) return true;
-    const a = ctx(), b = bufs[id]; if (!a || !b) return false;
-    const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol == null ? 0.9 : vol;
-    s.connect(g); g.connect(out()); s.start(); return true;
+    const takes = (bufs[id] || []).map((b, i) => b ? i : -1).filter((i) => i >= 0);
+    if (muted) return takes.length ? LENS[id][0] : false;
+    const a = ctx(); if (!a || !takes.length) return false;
+    let opts = takes.length > 1 ? takes.filter((i) => i !== lastTake[id]) : takes;
+    const i = opts[Math.floor(Math.random() * opts.length)]; lastTake[id] = i;
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = bufs[id][i]; s.playbackRate.value = rate || 1; g.gain.value = vol == null ? 0.9 : vol;
+    s.connect(g); g.connect(out()); s.start(); return LENS[id][i] / (rate || 1);
   };
-  const either = (id, synth, vol) => () => { if (!play(id, vol)) synth(); };
+  const either = (id, synth, vol) => () => { if (play(id, vol) === false) synth(); };
   JP.sfx = {
     unlock: () => { unlock(); return ctx(); },
     out: () => out(),
-    has: (id) => !!bufs[id] || id in LENS,
-    len: (id) => LENS[id] || 0,
+    has: (id) => id in LENS,
+    len: (id) => (LENS[id] ? Math.max.apply(null, LENS[id]) : 0),
     play: (id, vol, rate) => play(id, vol, rate),
     pick: either('ui_pick', () => tone('sine', 520, 760, 0.12, 0.18)),
     pop: either('ui_pop', () => { tone('sine', 380, 900, 0.16, 0.3); tone('triangle', 900, 1300, 0.12, 0.12, 0.05); }),

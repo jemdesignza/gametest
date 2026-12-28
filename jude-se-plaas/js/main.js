@@ -79,11 +79,11 @@
 
   // ---- knoppies ----
   const tapSfx = () => JP.sfx.unlock();
-  $('goSkadu').addEventListener('click', () => { tapSfx(); JP.sfx.pop(); JP.show('skadu'); });
-  $('goModder').addEventListener('click', () => { tapSfx(); JP.sfx.pop(); JP.show('modder'); });
-  $('goKoor').addEventListener('click', () => { tapSfx(); JP.sfx.pop(); JP.show('koor'); });
+  $('goSkadu').addEventListener('click', () => { tapSfx(); JP.show('skadu'); });
+  $('goModder').addEventListener('click', () => { tapSfx(); JP.show('modder'); });
+  $('goKoor').addEventListener('click', () => { tapSfx(); JP.show('koor'); });
   $('hubJude').addEventListener('click', () => { tapSfx(); JP.sfx.woof(); JP.judePose($('hubJude'), 'bark', 1100); say(JP.t('woof')); });
-  $('homeBtn').addEventListener('click', () => { JP.sfx.pick(); JP.show('hub'); });
+  $('homeBtn').addEventListener('click', () => { JP.show('hub'); });
   $('lAf').addEventListener('click', () => { st.lang = 'af'; JP.save(); paintText(); });
   $('lEn').addEventListener('click', () => { st.lang = 'en'; JP.save(); paintText(); });
   $('sndBtn').addEventListener('click', () => { st.muted = !st.muted; JP.sfx.setMuted(st.muted); JP.save(); paintText(); if (!st.muted) JP.sfx.pick(); });

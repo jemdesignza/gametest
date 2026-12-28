@@ -175,7 +175,7 @@
     ad.record(round.missesThis);
     later(() => { JP.sfx.tada(); JP.judePose(jude(), 'jump', 2200); }, 350);
     later(JP.moment, 900);
-    later(() => { $('slots').classList.add('leave'); $('tray').classList.add('leave'); JP.sfx.whoosh(); }, 3700);
+    later(() => { $('slots').classList.add('leave'); $('tray').classList.add('leave'); }, 3700);
     later(() => { newRound(); $('slots').classList.add('enter'); $('tray').classList.add('enter'); }, 4250);
   }
 

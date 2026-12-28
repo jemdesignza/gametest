@@ -1,7 +1,43 @@
 Klanke in hierdie vouer / Sounds in this folder
-Bron / Source: npm package "game-sound-effects" 0.2.6 (public/sounds), CC0 1.0 (public domain).
-Original recordings via OpenGameArt and Freesound, as collected in that package.
-Cut, levelled and converted to mono 48 kbps MP3 for Jude se Plaas.
-Pitched versions: bull, calf (cow); foal (horse); lamb, goat, kid (sheep); piglet (pig);
-duckling, goose (duck); puppy (dog); kitten (cat); jackal (wolf howl); chick (small bird).
-ui_*.mp3 = button and effect sounds from the same package.
+
+1) npm "game-sound-effects" 0.2.6 (public/sounds) - CC0 1.0 (public domain).
+   Original recordings via OpenGameArt and Freesound.
+
+2) npm "@storytype/sounds-earshot" (files/) - sounds created by Leon Lin in earshot
+   (https://github.com/Leonxlnx/earshot), MIT licence (below). Many are rendered from
+   public-domain (CC0) recordings, e.g. BigSoundBank (donkey, goat, hen, horse) and
+   Freesound users el_boss (goose), florianreichelt (duck).
+   Used for: cow-2, bull-2, calf-2, horse-2, foal-2, donkey, sheep-2, lamb-2, goat, goat-2, kid,
+   pig-2, piglet-2, hen-3, rooster-2, duck-2, duckling-2, goose, dog-2, puppy, puppy-2, jackal-2,
+   cat-2, kitten-2, frog-2, cricket-2, owl-2, bee-2.
+
+All cut, levelled and converted to mono 48 kbps MP3 for Jude se Plaas.
+Pitched (higher/lower) versions make the young animals and a few others:
+bull, calf (cow); foal (horse); lamb (sheep); kid (goat); piglet (pig); duckling (duck);
+kitten (cat); jackal (wolf howl); chick (small bird).
+ui_*.mp3 = button and effect sounds from (1).
+
+-------------------------------------------------------------------------------
+earshot licence:
+
+MIT License
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

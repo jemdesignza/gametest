@@ -217,7 +217,7 @@
     const len = JP.voice(R.pair[1]);
     later(() => { JP.voice(R.pair[0]); JP.sfx.hearts(); hearts(); JP.judePose(jude(), 'jump', 2000); }, Math.max(700, len * 1000));
     later(JP.moment, 2600);
-    later(() => { $('mzWrap').classList.add('leave'); JP.sfx.whoosh(); }, 5400);
+    later(() => { $('mzWrap').classList.add('leave'); }, 5400);
     later(() => { newRound(); $('mzWrap').classList.add('enter'); }, 5950);
   }
   function hearts() {

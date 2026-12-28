@@ -58,7 +58,7 @@
 
   /* ---- Koor-Skure (later) ---- */
   JP.KOOR = {
-    small: ['cow', 'dog', 'cat', 'duck', 'pig', 'rooster', 'sheep', 'horse', 'frog', 'owl', 'bee'],
-    bigSets: [['hen', 'rooster', 'chick'], ['sheep', 'goat', 'lamb'], ['cow', 'bull', 'calf'], ['dog', 'puppy', 'jackal'], ['duck', 'goose', 'duckling'], ['cat', 'kitten'], ['horse', 'foal'], ['pig', 'piglet'], ['cricket', 'frog', 'bee']]
+    small: ['cow', 'dog', 'cat', 'duck', 'pig', 'rooster', 'sheep', 'horse', 'frog', 'owl', 'bee', 'donkey'],
+    bigSets: [['hen', 'rooster', 'chick'], ['sheep', 'goat', 'lamb'], ['cow', 'bull', 'calf'], ['dog', 'puppy', 'jackal'], ['duck', 'goose', 'duckling'], ['cat', 'kitten'], ['horse', 'foal', 'donkey'], ['pig', 'piglet'], ['cricket', 'frog', 'bee']]
   };
 })();

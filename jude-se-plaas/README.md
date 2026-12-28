@@ -50,14 +50,14 @@ sy eie klank, sodat die kind hom ook leer ken.
 Aan die einde sing al die diere saam, of daar gebeur 'n snaakse oomblik.
 
 ### Klanke
-Al die klanke is regte opnames in `sounds/` (klein MP3's, mono 48 kbps, saam ±250 KB). Hulle kom uit die CC0-versameling
-in die npm-pakket `game-sound-effects` (opnames van OpenGameArt en Freesound): vry vir enige gebruik, geen erkenning nodig nie.
-Sien `sounds/BRONNE.txt`.
+Al die klanke is regte opnames in `sounds/` (klein MP3's, mono 48 kbps, saam ±500 KB), uit twee gratis versamelings:
+`game-sound-effects` (CC0) en earshot deur Leon Lin (MIT, gemaak van CC0-opnames). Sien `sounds/BRONNE.txt`.
 
-Vir kleintjies en diere sonder hul eie opname is 'n regte opname hoër of laer gestel:
-bul, kalf (koei), vul (perd), lam, bok, bokkie (skaap), varkie (vark), eendjie, gans (eend), hondjie (hond), katjie (kat),
-jakkals (wolf). Daar was geen opname van 'n donkie of duif nie, so hulle is uit Koor-Skure gehaal.
-Die klein sintese-klankies in `js/voices.js` speel net as 'n opname nie wil laai nie.
+Die meeste diere het 2 of 3 verskillende opnames (`koei.mp3`, `koei-2.mp3` …) en die speletjie kies elke keer 'n ander een,
+sodat dit nie heeltyd dieselfde klink nie. Donkie, bok, gans en hondjie is regte opnames. Die ander kleintjies
+(kalf, vul, lam, bokkie, varkie, eendjie, katjie) en die bul en jakkals is regte opnames wat hoër of laer gestel is.
+Daar is nog geen duif- of kalkoenklank nie. Die klein sintese-klankies in `js/voices.js` speel net as 'n opname nie laai nie.
+Tussen rondtes en skerms speel daar geen klank nie.
 
 ## Lêers
 
