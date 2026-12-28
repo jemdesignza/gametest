@@ -52,7 +52,7 @@
     s.connect(f); f.connect(g); g.connect(out()); s.start(t);
   };
   // ---- regte opnames (CC0) in sounds/*.mp3, vooraf gelaai; die klein sintese-klankies is net 'n rugsteun ----
-  const LENS = {"cow": 1.31, "bull": 1.68, "calf": 0.99, "horse": 1.46, "foal": 1.17, "sheep": 0.99, "lamb": 0.59, "goat": 0.74, "kid": 0.58, "pig": 1.15, "piglet": 0.91, "hen": 1.92, "rooster": 1.92, "chick": 1.6, "duck": 2.0, "duckling": 0.59, "goose": 1.72, "dog": 0.73, "puppy": 0.87, "jackal": 2.0, "cat": 1.35, "kitten": 0.67, "frog": 2.06, "cricket": 1.18, "owl": 2.4, "bee": 1.6, "ui_pick": 0.17, "ui_pop": 0.19, "ui_tap": 0.06, "ui_boing": 0.38, "ui_sparkle": 0.53, "ui_splash": 0.69, "ui_whoosh": 0.97, "ui_tada": 1.32, "ui_hearts": 1.02};
+  const LENS = {"cow": 1.31, "bull": 1.68, "calf": 0.99, "horse": 1.46, "foal": 1.17, "sheep": 0.99, "lamb": 0.59, "goat": 0.74, "kid": 0.58, "pig": 1.15, "piglet": 0.91, "hen": 1.92, "rooster": 1.92, "chick": 1.6, "duck": 2.0, "duckling": 0.59, "goose": 1.72, "dog": 0.73, "puppy": 0.87, "jackal": 2.0, "cat": 0.9, "kitten": 0.67, "frog": 2.06, "cricket": 1.18, "owl": 2.4, "bee": 1.6, "ui_pick": 0.17, "ui_pop": 0.19, "ui_tap": 0.06, "ui_boing": 0.38, "ui_sparkle": 0.53, "ui_splash": 0.69, "ui_whoosh": 0.97, "ui_tada": 1.32, "ui_hearts": 1.02};
   const bufs = {};
   JP.SOUND_IDS = Object.keys(LENS);
   const loadAll = () => {
