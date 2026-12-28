@@ -99,11 +99,11 @@
     const spec = V[id]; if (!spec) return 0;
     const len = Math.max.apply(null, spec.map((s) => (s.t || 0) + s.d));
     const a = JP.sfx.ctx(); if (!a) return len;
-    const out = a.createGain(); out.gain.value = 0.9;
-    const comp = a.createDynamicsCompressor(); out.connect(comp); comp.connect(a.destination);
+    const NORM = { cow: 0.6, bull: 0.6, pig: 0.55, frog: 0.8, calf: 0.8 };
+    const out = a.createGain(); out.gain.value = NORM[id] || 1.0; out.connect(JP.sfx.out());
     const t0 = a.currentTime + 0.03;
     spec.forEach((s) => syl(a, out, t0, s));
-    setTimeout(() => { try { out.disconnect(); comp.disconnect(); } catch (e) {} }, (len + 0.6) * 1000);
+    setTimeout(() => { try { out.disconnect(); } catch (e) {} }, (len + 0.6) * 1000);
     return len;
   };
 })();

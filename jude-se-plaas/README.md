@@ -26,14 +26,16 @@ Sleep elke dier na sy skaduwee, of tik die dier en dan die skaduwee.
 5. 4 skaduwees (3 eenders + 1), een gespieël en een skuins
 
 ## Modderpaadjie / Mud Path
-Help die kleintjie oor die paadjie na sy ma (lam → skaap, kalf → koei, ens.).
-1. Tik die teël wat gloei, 3 treë
-2. Tik die teël wat gloei, langer paadjie met draaie
-3. Volg die modderspore self; gloei eers ná 2 foute
-4. Pyltjies: sit die treë in 'n ry en druk Gaan. Die spore wys die pad.
-5. Pyltjies sonder spore, met modderpoele, hooibale en 'n slak, skilpad of padda in die pad
+'n Heining-doolhof op die plaas. Die kind sit sy vinger op die kleintjie en trek 'n modderpaadjie tot by sy ma in die kraal
+(lam → skaap, kalf → koei, ens.). Die kleintjie loop saam met die vinger en kan nie deur die heining nie. Om terug te trek, vee die spoor uit.
+Tik op die volgende blok werk ook, vir kinders wat nog nie kan sleep nie.
+1. Klein doolhof (3×2); spore wys die regte pad
+2. 4×3; spore wys die pad
+3. 5×3, sonder spore
+4. 6×4
+5. 7×5
 
-In 'n modderpoel word die kleintjie vuil en gaan terug na die begin. Teen 'n baal of dier bons hy terug.
+'n Fout tel net as die kind 'n doodloopstraat in gaan (nie as die vinger teen die heining stamp nie).
 
 ## Koor-Skure / Barn Choir
 Luister na die klank en tik die dier wat dit maak. As die kind die verkeerde dier tik, sing daardie dier sy eie klank, sodat die kind hom ook leer ken.
@@ -64,7 +66,7 @@ jude-se-plaas/
   js/hint.js        die wys-vinger en flikker
   js/moments.js     snaakse oomblikke
   js/jude.js        Jude se SVG
-  js/paint.js       geverfde agtergronde (plaas, Skadu-Kraal, Modderpaadjie, Koor-Skure)
+  js/paint.js       geverfde agtergronde (plaas, Skadu-Kraal, Modderpaadjie, Koor-Skure); die doolhof self word in js/modder.js geteken
   js/skadu.js, js/modder.js, js/koor.js   die drie afdelings
   js/main.js        skerms, taal, klank, volskerm, skaal na elke skerm
   img/animals/      52 geverfde diere (webp)

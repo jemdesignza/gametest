@@ -554,11 +554,17 @@
     win(120, 120, 170, 150); win(990, 120, 170, 150);
     // beams
     ctx.fillStyle = lin(0, 34, 0, 72, [[0, '#6b4223'], [1, '#3e2410']]); ctx.fillRect(0, 34, W, 38);
-    for (let x = 0; x < W; x += 320) { poly([[x + 10, 72], [x + 40, 72], [x + 150, 200], [x + 120, 200]], '#5a3519'); poly([[x + 310, 72], [x + 280, 72], [x + 170, 200], [x + 200, 200]], '#5a3519'); }
+    // pale met kort skuinsstutte, sodat die vensters tussen die pale vry bly
+    [30, 380, 640, 900, 1250].forEach((px) => {
+      ctx.fillStyle = lin(px - 14, 0, px + 14, 0, [[0, '#4a2a12'], [0.5, '#6b4223'], [1, '#3e2410']]); ctx.fillRect(px - 14, 72, 28, 452);
+      for (let i = 0; i < 6; i++) line(px - 10 + i * 4, 76, px - 10 + i * 4 + R(-2, 2), 520, 'rgba(30,15,5,0.25)', 1);
+      if (px > 60) poly([[px - 14, 150], [px - 14, 178], [px - 70, 72], [px - 42, 72]], '#5a3519');
+      if (px < 1220) poly([[px + 14, 150], [px + 14, 178], [px + 70, 72], [px + 42, 72]], '#5a3519');
+    });
     for (let i = 0; i < 260; i++) { const x = R(0, W); line(x, 70, x + R(-6, 6), 70 + R(6, 26), pick(['#e8c25f', '#d6a84a', '#f2d47e']), 1.4); }
     // lantern
-    line(930, 72, 930, 108, '#3a3a40', 2); ctx.fillStyle = 'rgba(255,215,120,0.18)'; ctx.beginPath(); ctx.arc(930, 124, 60, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#3a3a40'; ctx.fillRect(918, 108, 24, 6); ctx.fillStyle = '#ffd77a'; ctx.fillRect(921, 114, 18, 22); ctx.fillStyle = '#3a3a40'; ctx.fillRect(918, 136, 24, 5);
+    line(780, 72, 780, 108, '#3a3a40', 2); ctx.fillStyle = 'rgba(255,215,120,0.18)'; ctx.beginPath(); ctx.arc(780, 124, 60, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#3a3a40'; ctx.fillRect(768, 108, 24, 6); ctx.fillStyle = '#ffd77a'; ctx.fillRect(771, 114, 18, 22); ctx.fillStyle = '#3a3a40'; ctx.fillRect(768, 136, 24, 5);
     // floor straw
     ctx.fillStyle = lin(0, 520, 0, H, [[0, '#c99a48'], [1, '#a87a30']]); ctx.fillRect(0, 520, W, 200);
     for (let i = 0; i < 9000; i++) { const x = R(-10, W + 10), y = R(522, H + 4), a = R(-0.5, 0.5) + (rnd() < 0.5 ? 0 : Math.PI), l = R(6, 18) * (0.6 + (y - 520) / 300); line(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.35, pick(['#f2d47e', '#e8c25f', '#d6a84a', '#b98a2e', '#fbe7a2']), R(0.8, 1.8)); }

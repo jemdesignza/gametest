@@ -33,6 +33,17 @@
       later(() => { f().className = ''; }, at + 1500);
       return at + 1500;
     },
+    // vinger trek 'n paadjie deur 'n paar punte
+    trace(pts, at) {
+      at = at || 0; if (!pts.length) return at;
+      later(() => { const fi = f(); fi.className = ''; fi.style.transition = 'none'; place(fi, pts[0], TIP.x, TIP.y); void fi.offsetWidth; fi.style.transition = ''; fi.className = 'show'; }, at);
+      later(() => { f().classList.add('press'); JP.sfx.tap(); }, at + 450);
+      pts.slice(1).forEach((p, i) => later(() => { const fi = f(); fi.className = 'show press glide'; place(fi, p, TIP.x, TIP.y); }, at + 750 + i * 560));
+      const end = at + 750 + (pts.length - 1) * 560 + 300;
+      later(() => { f().classList.remove('press'); }, end);
+      later(() => { f().className = ''; }, end + 450);
+      return end + 450;
+    },
     // vinger sleep 'n deurskynende dier van "from" na "to"
     drag(from, to, src, w, h, at) {
       at = at || 0;

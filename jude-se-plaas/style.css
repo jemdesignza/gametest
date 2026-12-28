@@ -229,3 +229,13 @@ button:focus-visible { outline: 4px solid #ffe27a; outline-offset: 3px; border-r
 .m-note { position: absolute; width: 34px; height: 44px; opacity: 0; animation: noteUp 1.8s ease-out forwards; }
 @keyframes noteUp { 0% { opacity: 0; transform: translateY(0) rotate(-10deg); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-200px) rotate(14deg); } }
 @media (prefers-reduced-motion: reduce) { .koA .inner, #koListen .ring, .tile.next, #mdPanel .go.ready { animation: none !important; } }
+
+/* ===== Modderpaadjie-doolhof ===== */
+#mzWrap { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+#mzWrap.leave { animation: rLeave .5s ease-in forwards; }
+#mzWrap.enter { animation: rEnterUp .75s cubic-bezier(.2,.9,.3,1.2); }
+#mzTrail { pointer-events: none; }
+#mzAnimals { position: absolute; inset: 0; }
+#mzAnimals .mdAnimal { transition: left .16s linear, top .16s linear; }
+#mzTouch { position: absolute; left: 180px; top: 60px; width: 880px; height: 590px; z-index: 6; touch-action: none; cursor: pointer; }
+#finger.glide { transition: left .55s linear, top .55s linear, opacity .25s; }
