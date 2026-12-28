@@ -1,5 +1,6 @@
 /* Koor-Skure: luister na die klank en tik die dier wat dit maak.
-   Vlak 1: 2 diere · 2: 3 diere · 3: 4 diere · 4: 3 diere wat amper eenders klink · 5: onthou 3 klanke in 'n ry. */
+   Vlak 1: 2 diere · 2: 3 diere · 3: 4 diere · 4: 3 diere wat amper eenders klink · 5: onthou 2 klanke in 'n ry.
+   Elke klank kry 'n nuwe groep diere. */
 (function () {
   const JP = window.JP;
   const $ = (id) => document.getElementById(id);
@@ -12,30 +13,40 @@
   const clearAll = () => { timers.forEach(clearTimeout); timers = []; clearTimeout(idleT); JP.hint.stop(); };
   const jude = () => $('koJude');
 
-  function chooseRound() {
+  /* Elke klank kry sy eie nuwe groep diere, sodat die kind nie teen die laaste dier kan raai deur uitskakeling nie.
+     'n Rondte = 3 groepe (vlak 5: 2 groepe met elk 2 klanke in 'n ry). */
+  let lastTarget = null;
+  function chooseGroup() {
     const K = JP.KOOR, lv = ad.level;
-    const fresh = (list) => { const f = list.filter((id) => lastIds.indexOf(id) < 0); return f.length >= 3 ? f : list; };
-    if (lv <= 3) {
-      const n = lv + 1, ids = shuffle(fresh(K.small)).slice(0, n);
-      return { ids, seq: false, questions: shuffle(ids).slice(0, Math.min(n, 3)) };
+    const fresh = (list) => { const f = list.filter((id) => lastIds.indexOf(id) < 0); return f.length >= 4 ? f : list; };
+    let ids;
+    if (lv <= 3) ids = shuffle(fresh(K.small)).slice(0, lv + 1);
+    else {
+      const set = shuffle(pick(K.bigSets));
+      ids = set.slice(0, lv === 4 ? 3 : 2);
+      while (ids.length < (lv === 4 ? 3 : 4)) ids.push(pick(K.small.filter((x) => ids.indexOf(x) < 0 && set.indexOf(x) < 0)));
+      ids = shuffle(ids);
     }
-    const set = shuffle(pick(K.bigSets.filter((s) => lv === 4 || s.length >= 2)));
-    if (lv === 4) {
-      const ids = set.slice(0, 3); while (ids.length < 3) ids.push(pick(K.small.filter((x) => ids.indexOf(x) < 0)));
-      return { ids: shuffle(ids), seq: false, questions: shuffle(ids) };
-    }
-    const ids = set.slice(0, 2); while (ids.length < 4) ids.push(pick(K.small.filter((x) => ids.indexOf(x) < 0)));
-    return { ids: shuffle(ids), seq: true, questions: [shuffle(ids).slice(0, 3)] };
+    lastIds = ids;
+    const pool = ids.filter((x) => x !== lastTarget);
+    const seq = lv === 5 ? shuffle(ids).slice(0, 2) : [pick(pool.length ? pool : ids)];
+    lastTarget = seq[seq.length - 1];
+    return { ids, seq };
   }
 
   function newRound() {
     clearAll(); $('moment').innerHTML = '';
-    const c = chooseRound(); lastIds = c.ids;
-    R = { ids: c.ids, seq: c.seq, questions: c.questions, q: 0, got: 0, mist: 0, missQ: 0, found: {}, busy: false, done: false };
+    const n = ad.level === 5 ? 2 : 3;
+    R = { groups: Array.from({ length: n }, chooseGroup), g: 0, got: 0, mist: 0, missQ: 0, busy: false, done: false };
+    showGroup(true);
+  }
+  function showGroup(first) {
+    const G = R.groups[R.g]; R.ids = G.ids; R.seq = G.seq.length > 1; R.got = 0; R.missQ = 0; R.busy = false;
     const st = $('koAnimals'); st.innerHTML = ''; st.classList.remove('leave', 'enter');
-    const n = c.ids.length, w = SIZE[n], h = w * 0.8;
+    if (!first) { void st.offsetWidth; st.classList.add('enter'); }
+    const n = G.ids.length, w = SIZE[n], h = w * 0.8;
     R.els = {};
-    c.ids.forEach((id, i) => {
+    G.ids.forEach((id, i) => {
       const b = document.createElement('button'); b.className = 'koA';
       Object.assign(b.style, { width: w + 'px', height: h + 'px', left: (POS[n][i] - w / 2) + 'px', top: (500 - h * 0.9) + 'px' });
       b.innerHTML = '<div class="inner"><img alt="" src="' + JP.A[id].src + '"></div><span class="badge"><svg viewBox="0 0 40 40"><path d="M20 2 l5 12 l13 1 l-10 9 l3 13 l-11 -7 l-11 7 l3 -13 l-10 -9 l13 -1 Z" fill="#f6c933" stroke="#d99a1a" stroke-width="1.5"/></svg></span>';
@@ -45,20 +56,20 @@
     });
     paintChips();
     armIdle();
-    if (!JP.hintSeen('koor')) later(() => { JP.markSeen('koor'); demo(); }, 900);
-    else later(playQ, 900);
+    if (first && !JP.hintSeen('koor')) later(() => { JP.markSeen('koor'); demo(); }, 900);
+    else later(playQ, first ? 900 : 1000);
   }
-  const target = () => R.seq ? R.questions[0][R.got] : R.questions[R.q];
+  const target = () => R.groups[R.g].seq[R.got];
   function paintChips() {
-    const ch = $('koChips');
+    const ch = $('koChips'), seq = R.groups[R.g].seq;
     ch.hidden = !R.seq; if (!R.seq) return;
-    ch.innerHTML = R.questions[0].map((id, i) => '<span class="chipq' + (i < R.got ? ' on' : '') + '">' + (i < R.got ? '<img alt="" src="' + JP.A[id].src + '">' : '<b>' + (i + 1) + '</b>') + '</span>').join('');
+    ch.innerHTML = seq.map((id, i) => '<span class="chipq' + (i < R.got ? ' on' : '') + '">' + (i < R.got ? '<img alt="" src="' + JP.A[id].src + '">' : '<b>' + (i + 1) + '</b>') + '</span>').join('');
   }
   // speel die klank(e) van die huidige vraag
   function playQ(showWho) {
     if (!R || R.done) return;
     clearTimeout(idleT);
-    const ids = R.seq ? R.questions[0].slice(R.got) : [target()];
+    const ids = R.groups[R.g].seq.slice(R.got);
     const btn = $('koListen'); btn.classList.add('playing');
     let t = 0;
     ids.forEach((id) => {
@@ -76,14 +87,18 @@
     JP.sfx.unlock(); JP.hint.stop(); clearTimeout(idleT);
     if (!R || R.done || R.busy) return;
     const e = R.els[id];
-    if (!R.seq && R.found[id]) { hop(e); JP.voice(id); armIdle(); return; }
     if (id === target()) {
       R.missQ = 0; R.busy = true;
-      hop(e); const len = JP.voice(id); JP.sfx.sparkle();
-      if (R.seq) { R.got++; paintChips(); } else { R.found[id] = true; e.classList.add('found'); R.q++; }
-      const finished = R.seq ? R.got >= R.questions[0].length : R.q >= R.questions.length;
-      later(() => { R.busy = false; if (finished) finish(); else if (!R.seq) playQ(); else armIdle(); }, Math.min(1900, Math.max(1100, len * 1000 + 400)));
+      hop(e); const len = JP.voice(id); JP.sfx.sparkle(); e.classList.add('found');
+      R.got++; paintChips();
+      const groupDone = R.got >= R.groups[R.g].seq.length, last = groupDone && R.g >= R.groups.length - 1;
       JP.judePose(jude(), 'hop', 600);
+      const wait = Math.min(1900, Math.max(1100, len * 1000 + 400));
+      if (!groupDone) { later(() => { R.busy = false; armIdle(); }, 500); e.classList.remove('found'); return; }
+      if (last) { later(() => { R.busy = false; finish(); }, wait); return; }
+      // hierdie groep is klaar: hulle stap uit en 'n nuwe groep kom in
+      later(() => { $('koAnimals').classList.add('leave'); JP.sfx.whoosh(); }, wait);
+      later(() => { R.g++; showGroup(false); }, wait + 520);
     } else {
       R.mist++; R.missQ++;
       e.classList.remove('wig'); void e.offsetWidth; e.classList.add('wig');

@@ -38,12 +38,14 @@ Tik op die volgende blok werk ook, vir kinders wat nog nie kan sleep nie.
 'n Fout tel net as die kind 'n doodloopstraat in gaan (nie as die vinger teen die heining stamp nie).
 
 ## Koor-Skure / Barn Choir
-Luister na die klank en tik die dier wat dit maak. As die kind die verkeerde dier tik, sing daardie dier sy eie klank, sodat die kind hom ook leer ken.
+Luister na die klank en tik die dier wat dit maak. Elke klank kry sy eie nuwe groep diere, sodat die kind nie teen die
+laaste dier kan raai deur uitskakeling nie. 'n Rondte is 3 groepe. As die kind die verkeerde dier tik, sing daardie dier
+sy eie klank, sodat die kind hom ook leer ken.
 1. 2 diere
 2. 3 diere
 3. 4 diere
 4. 3 diere wat amper eenders klink (hen, haan, kuiken; skaap, bok, lam; ens.)
-5. Onthou 3 klanke in 'n ry
+5. 4 diere en 2 klanke in 'n ry om te onthou (2 groepe per rondte)
 
 Aan die einde sing al die diere saam, of daar gebeur 'n snaakse oomblik.
 
