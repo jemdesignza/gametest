@@ -89,13 +89,12 @@
     bee:   [{ d: 1.4, f: [210, 232, 200, 222], vib: [9, 12], am: [6, 0.5], flt: [LP(950, 2)], vol: 0.45, att: 0.15, rel: 0.3 }]
   };
   JP.VOICE_IDS = Object.keys(V);
-  JP.hasVoice = (id) => !!V[id] || JP.RECORDED.indexOf(id) >= 0;
-  JP.voiceLen = (id) => { if (JP.RECORDED.indexOf(id) >= 0) return 1.6; const spec = V[id]; return spec ? Math.max.apply(null, spec.map((s) => (s.t || 0) + s.d)) : 0; };
+  JP.hasVoice = (id) => !!V[id] || !!JP.sfx.len(id);
+  JP.voiceLen = (id) => { if (JP.sfx.len(id)) return JP.sfx.len(id); const spec = V[id]; return spec ? Math.max.apply(null, spec.map((s) => (s.t || 0) + s.d)) : 0; };
   // speel die dier se klank; gee die lengte (sekondes) terug
   JP.voice = (id) => {
-    if (JP.RECORDED.indexOf(id) >= 0 && !JP.sfx.isMuted()) {
-      try { const au = new Audio('sounds/' + id + '.mp3'); au.play().catch(() => {}); return 1.6; } catch (e) {}
-    }
+    // eers die regte opname (sounds/<id>.mp3); net as daar nie een is nie, die gesintetiseerde stem
+    if (JP.sfx.len(id)) { if (JP.sfx.play(id, 1)) return JP.sfx.len(id); if (JP.sfx.isMuted()) return JP.sfx.len(id); }
     const spec = V[id]; if (!spec) return 0;
     const len = Math.max.apply(null, spec.map((s) => (s.t || 0) + s.d));
     const a = JP.sfx.ctx(); if (!a) return len;

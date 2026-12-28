@@ -82,7 +82,7 @@
       hop(e); const len = JP.voice(id); JP.sfx.sparkle();
       if (R.seq) { R.got++; paintChips(); } else { R.found[id] = true; e.classList.add('found'); R.q++; }
       const finished = R.seq ? R.got >= R.questions[0].length : R.q >= R.questions.length;
-      later(() => { R.busy = false; if (finished) finish(); else if (!R.seq) playQ(); else armIdle(); }, Math.max(1100, len * 1000 + 500));
+      later(() => { R.busy = false; if (finished) finish(); else if (!R.seq) playQ(); else armIdle(); }, Math.min(1900, Math.max(1100, len * 1000 + 400)));
       JP.judePose(jude(), 'hop', 600);
     } else {
       R.mist++; R.missQ++;

@@ -47,11 +47,15 @@ Luister na die klank en tik die dier wat dit maak. As die kind die verkeerde die
 
 Aan die einde sing al die diere saam, of daar gebeur 'n snaakse oomblik.
 
-### Dierestemme
-Die stemme word nou met Web Audio gemaak (geen lêers nie). Regte opnames sal beter klink. Om dit by te voeg:
-sit `sounds/<id>.mp3` in die vouer (bv. `sounds/cow.mp3`) en voeg die id by `JP.RECORDED` in `js/voices.js`.
-Die ids is: cow, bull, calf, sheep, lamb, goat, kid, dog, puppy, jackal, cat, kitten, duck, duckling, goose,
-pig, piglet, hen, rooster, chick, horse, foal, donkey, frog, cricket, owl, pigeon, bee.
+### Klanke
+Al die klanke is regte opnames in `sounds/` (klein MP3's, mono 48 kbps, saam ±250 KB). Hulle kom uit die CC0-versameling
+in die npm-pakket `game-sound-effects` (opnames van OpenGameArt en Freesound): vry vir enige gebruik, geen erkenning nodig nie.
+Sien `sounds/BRONNE.txt`.
+
+Vir kleintjies en diere sonder hul eie opname is 'n regte opname hoër of laer gestel:
+bul, kalf (koei), vul (perd), lam, bok, bokkie (skaap), varkie (vark), eendjie, gans (eend), hondjie (hond), katjie (kat),
+jakkals (wolf). Daar was geen opname van 'n donkie of duif nie, so hulle is uit Koor-Skure gehaal.
+Die klein sintese-klankies in `js/voices.js` speel net as 'n opname nie wil laai nie.
 
 ## Lêers
 
@@ -61,7 +65,8 @@ jude-se-plaas/
   style.css         uitleg en alle animasies
   js/animals.js     al 50 diere (AF/EN) + watter diere in watter afdeling kom
   js/sound.js       klein klankies (Web Audio)
-  js/voices.js      dierestemme (Web Audio, of opnames in sounds/)
+  js/voices.js      speel die dierestemme (opnames in sounds/, met sintese as rugsteun)
+  sounds/           regte dier- en knoppieklanke (CC0)
   js/adapt.js       moeilikheid wat vanself aanpas
   js/hint.js        die wys-vinger en flikker
   js/moments.js     snaakse oomblikke
