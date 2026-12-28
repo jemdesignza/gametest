@@ -58,8 +58,11 @@
   const loadAll = () => {
     const a = ctx(); if (!a) return;
     JP.SOUND_IDS.forEach((id) => {
-      const src = (window.JP_SND && window.JP_SND[id]) || ('sounds/' + id + '.mp3');
-      fetch(src).then((r) => r.arrayBuffer()).then((ab) => new Promise((res, rej) => { const pr = a.decodeAudioData(ab, res, rej); if (pr && pr.then) pr.then(res, rej); }))
+      const emb = window.JP_SND && window.JP_SND[id];
+      // ingeboude MP3 (voorskou-lêer): lees die base64 direk, want sommige voorskou-panele blokkeer fetch()
+      const get = emb ? Promise.resolve().then(() => { const bin = atob(emb.slice(emb.indexOf(',') + 1)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; })
+        : fetch('sounds/' + id + '.mp3').then((r) => r.arrayBuffer());
+      get.then((ab) => new Promise((res, rej) => { const pr = a.decodeAudioData(ab, res, rej); if (pr && pr.then) pr.then(res, rej); }))
         .then((b) => { bufs[id] = b; }).catch(() => {});
     });
   };
