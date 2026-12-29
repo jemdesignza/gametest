@@ -56,8 +56,15 @@ Al die klanke is regte opnames in `sounds/` (klein MP3's, mono 48 kbps, saam ±5
 Die meeste diere het 2 of 3 verskillende opnames (`koei.mp3`, `koei-2.mp3` …) en die speletjie kies elke keer 'n ander een,
 sodat dit nie heeltyd dieselfde klink nie. Donkie, bok, gans en hondjie is regte opnames. Die ander kleintjies
 (kalf, vul, lam, bokkie, varkie, eendjie, katjie) en die bul en jakkals is regte opnames wat hoër of laer gestel is.
-Daar is nog geen duif- of kalkoenklank nie. Die klein sintese-klankies in `js/voices.js` speel net as 'n opname nie laai nie.
+Papegaai en kraai is nuut bygeteken, met hul eie opnames. Daar is nog geen duif- of kalkoenklank nie. Die klein sintese-klankies in `js/voices.js` speel net as 'n opname nie laai nie.
 Tussen rondtes en skerms speel daar geen klank nie.
+
+### Ander soorte diere
+Baie diere kom in meer as een soort voor, en elke keer kies die speletjie willekeurig een:
+koei (Fries, bruin gevlek, Angus, Nguni), kalf, bul, perd (bruin, swart, grys), vul, vark (pienk, swart, rooi),
+varkie, hen (bruin, wit, swart), haan, hond (geelbruin, swart, sjokolade), hondjie, skaap (swartkop, bruin, Merino), lam,
+bok (Boerbok, wit, bruin), bokkie, eend (wit, bruin) en kat (rooi, grys, swart). Hulle lê in `img/animals/` as
+`<dier>-<soort>.webp` en word in `JP.ALTS` in `js/animals.js` gelys.
 
 ## Lêers
 

@@ -45,11 +45,12 @@
     const st = $('koAnimals'); st.innerHTML = ''; st.classList.remove('leave', 'enter');
     if (!first) { void st.offsetWidth; st.classList.add('enter'); }
     const n = G.ids.length, w = SIZE[n], h = w * 0.8;
-    R.els = {};
+    R.els = {}; G.pics = G.pics || {};
     G.ids.forEach((id, i) => {
+      G.pics[id] = G.pics[id] || JP.pic(id);
       const b = document.createElement('button'); b.className = 'koA';
       Object.assign(b.style, { width: w + 'px', height: h + 'px', left: (POS[n][i] - w / 2) + 'px', top: (500 - h * 0.9) + 'px' });
-      b.innerHTML = '<div class="inner"><img alt="" src="' + JP.A[id].src + '"></div><span class="badge"><svg viewBox="0 0 40 40"><path d="M20 2 l5 12 l13 1 l-10 9 l3 13 l-11 -7 l-11 7 l3 -13 l-10 -9 l13 -1 Z" fill="#f6c933" stroke="#d99a1a" stroke-width="1.5"/></svg></span>';
+      b.innerHTML = '<div class="inner"><img alt="" src="' + G.pics[id] + '"></div><span class="badge"><svg viewBox="0 0 40 40"><path d="M20 2 l5 12 l13 1 l-10 9 l3 13 l-11 -7 l-11 7 l3 -13 l-10 -9 l13 -1 Z" fill="#f6c933" stroke="#d99a1a" stroke-width="1.5"/></svg></span>';
       b.setAttribute('aria-label', JP.A[id][JP.state.lang]);
       b.addEventListener('click', () => tapAnimal(id));
       st.appendChild(b); R.els[id] = b;
@@ -63,7 +64,7 @@
   function paintChips() {
     const ch = $('koChips'), seq = R.groups[R.g].seq;
     ch.hidden = !R.seq; if (!R.seq) return;
-    ch.innerHTML = seq.map((id, i) => '<span class="chipq' + (i < R.got ? ' on' : '') + '">' + (i < R.got ? '<img alt="" src="' + JP.A[id].src + '">' : '<b>' + (i + 1) + '</b>') + '</span>').join('');
+    ch.innerHTML = seq.map((id, i) => '<span class="chipq' + (i < R.got ? ' on' : '') + '">' + (i < R.got ? '<img alt="" src="' + (R.groups[R.g].pics || {})[id] + '">' : '<b>' + (i + 1) + '</b>') + '</span>').join('');
   }
   // speel die klank(e) van die huidige vraag
   function playQ(showWho) {

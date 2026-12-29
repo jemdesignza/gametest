@@ -133,8 +133,8 @@
     paintMaze();
     const wrap = $('mzWrap'); wrap.classList.remove('leave', 'enter');
     const an = $('mzAnimals'); an.innerHTML = '';
-    const mom = document.createElement('div'); mom.className = 'mdAnimal mom'; mom.id = 'mdMom'; mom.innerHTML = '<img alt="" src="' + JP.A[pair[1]].src + '">';
-    const baby = document.createElement('div'); baby.className = 'mdAnimal baby'; baby.id = 'mdBaby'; baby.innerHTML = '<img alt="" src="' + JP.A[pair[0]].src + '">';
+    const mom = document.createElement('div'); mom.className = 'mdAnimal mom'; mom.id = 'mdMom'; mom.innerHTML = '<img alt="" src="' + JP.pic(pair[1]) + '">';
+    const baby = document.createElement('div'); baby.className = 'mdAnimal baby'; baby.id = 'mdBaby'; baby.innerHTML = '<img alt="" src="' + JP.pic(pair[0]) + '">';
     an.appendChild(mom); an.appendChild(baby);
     placeAnimal(mom, R.goal, s * 1.05, true); placeAnimal(baby, R.start, s * 0.92, true);
     if (R.goal[0] > R.start[0]) mom.classList.add('flip');

@@ -9,12 +9,13 @@ Klanke in hierdie vouer / Sounds in this folder
    Freesound users el_boss (goose), florianreichelt (duck).
    Used for: cow-2, bull-2, calf-2, horse-2, foal-2, donkey, sheep-2, lamb-2, goat, goat-2, kid,
    pig-2, piglet-2, hen-3, rooster-2, duck-2, duckling-2, goose, dog-2, puppy, puppy-2, jackal-2,
-   cat-2, kitten-2, frog-2, cricket-2, owl-2, bee-2.
+   cat-2, kitten-2, frog-2, cricket-2, owl-2, bee-2, parrot, parrot-2, crow.
 
 All cut, levelled and converted to mono 48 kbps MP3 for Jude se Plaas.
 Pitched (higher/lower) versions make the young animals and a few others:
 bull, calf (cow); foal (horse); lamb (sheep); kid (goat); piglet (pig); duckling (duck);
 kitten (cat); jackal (wolf howl); chick (small bird).
+crow-2 = crow-1 from (1).
 ui_*.mp3 = button and effect sounds from (1).
 
 -------------------------------------------------------------------------------

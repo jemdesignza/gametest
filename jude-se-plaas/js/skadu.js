@@ -41,7 +41,9 @@
     $('moment').innerHTML = '';
     ['slots', 'tray'].forEach((k) => $(k).classList.remove('leave', 'enter'));
     const list = chooseAnimals(), n = list.length, L = LAYOUT[n];
-    round = { n, list, filled: 0, missesThis: 0, slots: [], pals: [] };
+    list.forEach((it) => { it.src = JP.pic(it.id); });
+    const srcOf = {}; list.forEach((it) => { srcOf[it.id] = it.src; });
+    round = { n, list, filled: 0, missesThis: 0, slots: [], pals: [], srcOf };
     sel = null;
     const slots = $('slots'), tray = $('tray'); slots.innerHTML = ''; tray.innerHTML = '';
     list.forEach((it, i) => {
@@ -50,7 +52,7 @@
       d.className = 'slot';
       const w = L.slot[0], h = L.slot[1], x = L.slotX[i] - w / 2, y = L.slotTop;
       Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-      d.innerHTML = '<span class="glow"></span><img alt="" src="' + a.src + '">';
+      d.innerHTML = '<span class="glow"></span><img alt="" src="' + it.src + '">';
       d.querySelector('img').style.transform = (it.mirror ? 'scaleX(-1) ' : '') + 'rotate(' + it.tilt + 'deg)';
       d.setAttribute('aria-label', (JP.state.lang === 'af' ? 'Skaduwee' : 'Shadow') + ' ' + (i + 1));
       d.addEventListener('click', () => { if (sel) tryDrop(sel, round.slots[i]); });
@@ -64,7 +66,7 @@
       p.className = 'pal'; p.setAttribute('role', 'button'); p.tabIndex = 0;
       p.setAttribute('aria-label', a[JP.state.lang]);
       Object.assign(p.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-      p.innerHTML = '<img alt="" src="' + a.src + '">';
+      p.innerHTML = '<img alt="" src="' + srcOf[id] + '">';
       const pal = { el: p, id, home: { x, y }, w, h, done: false };
       round.pals.push(pal);
       bindDrag(pal);
@@ -161,7 +163,7 @@
     JP.hint.stop();
     JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
     JP.hint.flash([pal.el, slot.el]);
-    JP.hint.drag(center(pal), { x: slot.cx, y: slot.cy }, JP.A[pal.id].src, pal.w, pal.h, 1900);
+    JP.hint.drag(center(pal), { x: slot.cx, y: slot.cy }, round.srcOf[pal.id], pal.w, pal.h, 1900);
     armIdle(14000);
   }
   function demo() { JP.markSeen('skadu'); hint(); }
