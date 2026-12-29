@@ -174,11 +174,13 @@
   function later(fn, ms) { endT.push(setTimeout(fn, ms)); }
   function finish() {
     clearTimeout(idleT); clearEnd(); JP.hint.stop();
-    ad.record(round.missesThis);
+    const up = ad.record(round.missesThis).up;
     later(() => { JP.sfx.tada(); JP.judePose(jude(), 'jump', 2200); }, 350);
-    later(JP.moment, 900);
-    later(() => { $('slots').classList.add('leave'); $('tray').classList.add('leave'); }, 3700);
-    later(() => { newRound(); $('slots').classList.add('enter'); $('tray').classList.add('enter'); }, 4250);
+    // 'n snaakse oomblik net as die kind 'n vlak opskuif
+    const next = up ? 3700 : 2000;
+    if (up) later(JP.moment, 900);
+    later(() => { $('slots').classList.add('leave'); $('tray').classList.add('leave'); }, next);
+    later(() => { newRound(); $('slots').classList.add('enter'); $('tray').classList.add('enter'); }, next + 550);
   }
 
   JP.skadu = {

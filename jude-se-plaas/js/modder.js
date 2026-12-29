@@ -210,15 +210,17 @@
   // ---- by ma! ----
   function arrive() {
     R.done = true; clearTimeout(idleT); JP.hint.stop();
-    ad.record(R.mist);
+    const up = ad.record(R.mist).up;
     const b = $('mdBaby'), m = $('mdMom');
     b.classList.add('hug'); m.classList.add('hug');
     JP.sfx.tada();
     const len = JP.voice(R.pair[1]);
     later(() => { JP.voice(R.pair[0]); JP.sfx.hearts(); hearts(); JP.judePose(jude(), 'jump', 2000); }, Math.max(700, len * 1000));
-    later(JP.moment, 2600);
-    later(() => { $('mzWrap').classList.add('leave'); }, 5400);
-    later(() => { newRound(); $('mzWrap').classList.add('enter'); }, 5950);
+    // 'n snaakse oomblik net as die kind 'n vlak opskuif
+    const next = up ? 5400 : 3200;
+    if (up) later(JP.moment, 2600);
+    later(() => { $('mzWrap').classList.add('leave'); }, next);
+    later(() => { newRound(); $('mzWrap').classList.add('enter'); }, next + 550);
   }
   function hearts() {
     const mo = $('moment'), x = cx(R.goal[0]), y = cy(R.goal[1]);

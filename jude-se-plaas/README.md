@@ -1,7 +1,8 @@
 # Jude se Plaas / Jude's Farm
 
 JEM Play-speletjie vir 3–6-jariges. Jude die skaaphond lei die kind oor 'n geverfde plaas na drie afdelings.
-Daar is geen sterre, tellings of pryse nie. As 'n rondte klaar is, gebeur daar iets snaaks, en dan kom die volgende prent vanself.
+Daar is geen sterre, tellings of pryse nie. As 'n rondte klaar is, spring Jude en kom die volgende prent vanself.
+Die snaakse oomblikke (die vark in die modder, die skaap wat hardloop, die koor ens.) gebeur net wanneer die kind 'n vlak opskuif.
 
 ## Geen lees nodig nie
 
@@ -47,7 +48,8 @@ sy eie klank, sodat die kind hom ook leer ken.
 4. 3 diere wat amper eenders klink (hen, haan, kuiken; skaap, bok, lam; ens.)
 5. 4 diere en 2 klanke in 'n ry om te onthou (2 groepe per rondte)
 
-Aan die einde sing al die diere saam, of daar gebeur 'n snaakse oomblik.
+As die kind 'n vlak opskuif, sing al die diere saam of gebeur daar 'n snaakse oomblik.
+Die dier speel by die regte antwoord presies dieselfde opname as wat in die vraag gespeel is.
 
 ### Klanke
 Al die klanke is regte opnames in `sounds/` (klein MP3's, mono 48 kbps, saam ±500 KB), uit twee gratis versamelings:

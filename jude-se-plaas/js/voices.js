@@ -92,9 +92,9 @@
   JP.hasVoice = (id) => !!V[id] || !!JP.sfx.len(id);
   JP.voiceLen = (id) => { if (JP.sfx.len(id)) return JP.sfx.len(id); const spec = V[id]; return spec ? Math.max.apply(null, spec.map((s) => (s.t || 0) + s.d)) : 0; };
   // speel die dier se klank; gee die lengte (sekondes) terug
-  JP.voice = (id) => {
+  JP.voice = (id, take) => {
     // eers die regte opname (sounds/<id>.mp3); net as daar nie een is nie, die gesintetiseerde stem
-    if (JP.sfx.len(id)) { const l = JP.sfx.play(id, 1); if (l !== false) return l; }
+    if (JP.sfx.len(id)) { const l = JP.sfx.play(id, 1, 1, take); if (l !== false) return l; }
     const spec = V[id]; if (!spec) return 0;
     const len = Math.max.apply(null, spec.map((s) => (s.t || 0) + s.d));
     const a = JP.sfx.ctx(); if (!a) return len;

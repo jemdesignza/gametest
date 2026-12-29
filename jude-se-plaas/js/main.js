@@ -91,7 +91,8 @@
   // volskerm
   const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   const paintFs = () => { $('fsBtn').innerHTML = `<svg viewBox="0 0 28 28" fill="none" stroke="#5a3a1c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="${fsOn() ? 'M11 4 V11 H4 M17 4 V11 H24 M11 24 V17 H4 M17 24 V17 H24' : 'M3 10 V3 H10 M18 3 H25 V10 M25 18 V25 H18 M10 25 H3 V18'}"/></svg>`; };
-  $('fsBtn').hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  // die knoppie wys altyd; waar die blaaier nie volskerm toelaat nie (bv. 'n voorskou-paneel), gebeur daar net niks
+  $('fsBtn').hidden = false;
   $('fsBtn').addEventListener('click', () => {
     const d = document, el = d.documentElement;
     try { const p = fsOn() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (p && p.catch) p.catch(() => {}); } catch (e) {}

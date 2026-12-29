@@ -74,7 +74,7 @@
     const btn = $('koListen'); btn.classList.add('playing');
     let t = 0;
     ids.forEach((id) => {
-      later(() => { const len = JP.voice(id); if (showWho) glow(id, len); }, t);
+      later(() => { const G = R.groups[R.g]; G.takes = G.takes || {}; const len = JP.voice(id, G.takes[id]); G.takes[id] = JP.sfx.lastTake(id); if (showWho) glow(id, len); }, t);
       t += (dur(id) + 0.45) * 1000;
     });
     later(() => btn.classList.remove('playing'), t);
@@ -90,7 +90,7 @@
     const e = R.els[id];
     if (id === target()) {
       R.missQ = 0; R.busy = true;
-      hop(e); const len = JP.voice(id); JP.sfx.sparkle(); e.classList.add('found');
+      hop(e); const len = JP.voice(id, (R.groups[R.g].takes || {})[id]); JP.sfx.sparkle(); e.classList.add('found');
       R.got++; paintChips();
       const groupDone = R.got >= R.groups[R.g].seq.length, last = groupDone && R.g >= R.groups.length - 1;
       JP.judePose(jude(), 'hop', 600);
@@ -112,15 +112,16 @@
 
   function finish() {
     R.done = true; clearTimeout(idleT); JP.hint.stop();
-    ad.record(R.mist);
+    const up = ad.record(R.mist).up;
     JP.sfx.tada(); JP.judePose(jude(), 'jump', 2400);
-    let next = 4200;
-    if (Math.random() < 0.6) {
+    let next = 1800;
+    // die koor of 'n snaakse oomblik net as die kind 'n vlak opskuif
+    if (up && Math.random() < 0.6) { next = 4200;
       // die koor: al die diere sing saam, en Jude tjank saam
       later(() => { R.ids.forEach((id, i) => later(() => { JP.voice(id); hop(R.els[id]); }, i * 260)); }, 500);
       later(() => { JP.sfx.woof(); JP.judePose(jude(), 'bark', 1200); }, 500 + R.ids.length * 260 + 300);
       later(notes, 500);
-    } else { later(JP.moment, 700); next = 4500; }
+    } else if (up) { later(JP.moment, 700); next = 4500; }
     later(() => { $('koAnimals').classList.add('leave'); }, next);
     later(() => { newRound(); $('koAnimals').classList.add('enter'); }, next + 550);
   }

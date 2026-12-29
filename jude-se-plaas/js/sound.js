@@ -69,12 +69,12 @@
   };
   const lastTake = {};
   // speel 'n opname; as daar meer as een is, 'n ander een as verlede keer. Gee die lengte terug (of false).
-  const play = (id, vol, rate) => {
+  const play = (id, vol, rate, take) => {
     const takes = (bufs[id] || []).map((b, i) => b ? i : -1).filter((i) => i >= 0);
     if (muted) return takes.length ? LENS[id][0] : false;
     const a = ctx(); if (!a || !takes.length) return false;
     let opts = takes.length > 1 ? takes.filter((i) => i !== lastTake[id]) : takes;
-    const i = opts[Math.floor(Math.random() * opts.length)]; lastTake[id] = i;
+    const i = take != null && bufs[id][take] ? take : opts[Math.floor(Math.random() * opts.length)]; lastTake[id] = i;
     const s = a.createBufferSource(), g = a.createGain(); s.buffer = bufs[id][i]; s.playbackRate.value = rate || 1; g.gain.value = vol == null ? 0.9 : vol;
     s.connect(g); g.connect(out()); s.start(); return LENS[id][i] / (rate || 1);
   };
@@ -84,7 +84,8 @@
     out: () => out(),
     has: (id) => id in LENS,
     len: (id) => (LENS[id] ? Math.max.apply(null, LENS[id]) : 0),
-    play: (id, vol, rate) => play(id, vol, rate),
+    play: (id, vol, rate, take) => play(id, vol, rate, take),
+    lastTake: (id) => lastTake[id],
     pick: either('ui_pick', () => tone('sine', 520, 760, 0.12, 0.18)),
     pop: either('ui_pop', () => { tone('sine', 380, 900, 0.16, 0.3); tone('triangle', 900, 1300, 0.12, 0.12, 0.05); }),
     boing: either('ui_boing', () => { tone('sine', 300, 140, 0.35, 0.25); tone('sine', 150, 260, 0.25, 0.12, 0.12); }),
