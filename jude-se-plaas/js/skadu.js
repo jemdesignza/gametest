@@ -161,7 +161,7 @@
     const pal = round.pals.find((p) => !p.done); if (!pal) return;
     const slot = round.slots.find((s) => s.id === pal.id);
     JP.hint.stop();
-    JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
+    JP.judePose(jude(), 'tiltq', 900);
     JP.hint.flash([pal.el, slot.el]);
     JP.hint.drag(center(pal), { x: slot.cx, y: slot.cy }, round.srcOf[pal.id], pal.w, pal.h, 1900);
     armIdle(14000);

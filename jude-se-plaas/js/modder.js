@@ -233,7 +233,7 @@
   function hint(first) {
     if (!R || R.done || drag) return;
     JP.hint.stop();
-    JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
+    JP.judePose(jude(), 'tiltq', 900);
     const route = bfs(here(), R.goal).slice(0, first ? 5 : 4);
     JP.hint.flash(first ? [$('mdBaby'), $('mdMom')] : [$('mdBaby')]);
     JP.hint.trace(route.map((p) => ({ x: cx(p[0]), y: cy(p[1]) })), 1500);

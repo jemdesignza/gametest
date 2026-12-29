@@ -2,7 +2,8 @@
    As daar later regte opnames is: sit hulle in sounds/<id>.mp3 en voeg die id by JP.RECORDED. */
 (function () {
   const JP = window.JP = window.JP || {};
-  JP.RECORDED = [];   // bv. ['cow', 'dog'] wanneer sounds/cow.mp3 en sounds/dog.mp3 bestaan
+  JP.RECORDED = [];
+  JP.SYNTH_FALLBACK = false;   // die ou rekenaar-gemaakte stemme is afgeskakel   // bv. ['cow', 'dog'] wanneer sounds/cow.mp3 en sounds/dog.mp3 bestaan
 
   let noiseBuf = null;
   const getNoise = (a) => {
@@ -95,6 +96,8 @@
   JP.voice = (id, take) => {
     // eers die regte opname (sounds/<id>.mp3); net as daar nie een is nie, die gesintetiseerde stem
     if (JP.sfx.len(id)) { const l = JP.sfx.play(id, 1, 1, take); if (l !== false) return l; }
+    // net die MP3-opnames speel; as een nog nie gelaai het nie, bly dit eerder stil as om 'n rekenaarklank te speel
+    if (JP.sfx.len(id) || !JP.SYNTH_FALLBACK) return JP.sfx.len(id) || 0;
     const spec = V[id]; if (!spec) return 0;
     const len = Math.max.apply(null, spec.map((s) => (s.t || 0) + s.d));
     const a = JP.sfx.ctx(); if (!a) return len;

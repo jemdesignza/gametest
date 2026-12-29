@@ -135,14 +135,14 @@
   const stageP = (el) => { const r = el.getBoundingClientRect(), s = $('stage').getBoundingClientRect(); return { x: (r.left - s.left + r.width / 2) / JP.scale, y: (r.top - s.top + r.height / 2) / JP.scale }; };
   function demo() {
     // vinger tik die luidspreker, die klank speel, die regte dier flikker en die vinger tik hom
-    JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
+    JP.judePose(jude(), 'tiltq', 900);
     const lp = stageP($('koListen'));
     const at = JP.hint.tap(lp, 900, () => { const t = playQ(); later(() => { const e = R.els[target()]; JP.hint.flash([e]); JP.hint.tap(stageP(e.querySelector('img')), 400); }, Math.min(t, 1800)); });
     armIdle(at + 12000);
   }
   function hint() {
     if (!R || R.done || R.busy) return;
-    JP.hint.stop(); JP.judePose(jude(), 'bark', 900); JP.sfx.woof();
+    JP.hint.stop(); JP.judePose(jude(), 'tiltq', 900);
     JP.hint.tap(stageP($('koListen')), 900, () => playQ(R.missQ >= 2));
     armIdle(15000);
   }

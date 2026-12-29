@@ -78,7 +78,8 @@
     const s = a.createBufferSource(), g = a.createGain(); s.buffer = bufs[id][i]; s.playbackRate.value = rate || 1; g.gain.value = vol == null ? 0.9 : vol;
     s.connect(g); g.connect(out()); s.start(); return LENS[id][i] / (rate || 1);
   };
-  const either = (id, synth, vol) => () => { if (play(id, vol) === false) synth(); };
+  // net die MP3: geen rekenaarklank as rugsteun nie
+  const either = (id, synth, vol) => () => { play(id, vol); };
   JP.sfx = {
     unlock: () => { unlock(); return ctx(); },
     out: () => out(),
